@@ -1,0 +1,40 @@
+' 1) این متغیر را در بالای کد UserForm8، زیر Option Explicit قرار بده:
+Private mAllRoutesButton As CAllMaterialRoutesButton
+
+' 2) این دو رویداد را در کد UserForm8 اضافه کن:
+Private Sub UserForm_Initialize()
+    Dim btn As MSForms.CommandButton
+    On Error GoTo ButtonError
+
+    ' کمی ارتفاع فرم برای ردیف دکمه جدید اضافه می‌شود.
+    Me.Height = Me.Height + 32
+
+    Set btn = Me.Controls.Add("Forms.CommandButton.1", "cmdAllMaterialRoutes", True)
+    With btn
+        .Caption = UText(1606, 1602, 1588, 1607, 32, 1580, 1575, 1605, 1593, 32, 1605, 1587, 1740, 1585, 1607, 1575)
+        .Width = 155
+        .Height = 30
+        .Left = (Me.InsideWidth - .Width) / 2
+        .Top = Me.InsideHeight - .Height - 8
+        .Font.Name = "Tahoma"
+        .Font.Size = 10
+        .Font.Bold = True
+        .BackColor = RGB(20, 112, 165)
+        .ForeColor = vbWhite
+        .TakeFocusOnClick = False
+    End With
+
+    Set mAllRoutesButton = New CAllMaterialRoutesButton
+    Set mAllRoutesButton.Button = btn
+    Exit Sub
+
+ButtonError:
+    MsgBox "Could not create the combined route map button: " & Err.Description, vbExclamation, "BIM Route Map"
+End Sub
+
+Private Sub UserForm_Terminate()
+    Set mAllRoutesButton = Nothing
+End Sub
+
+' 3) ماژول modAllMaterialRoutes.bas و فایل AllMaterialRoutesTemplate.html
+'    باید قبلاً طبق لینک‌های ارائه‌شده وارد/کنار فایل اکسل شده باشند.
