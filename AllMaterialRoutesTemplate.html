@@ -58,7 +58,7 @@ const ROUTES=__ROUTES__;
 const MATERIAL_NAMES={2:'سیمان',3:'شن و ماسه',4:'سنگ لاشه و سنگ معدن',5:'آجر و سرامیک',6:'بلوک و قطعات پیش‌ساخته',7:'میلگرد',8:'کارهای فولادی سبک',9:'کارهای فولادی سنگین',10:'کابل و مفتول',11:'اساس و زیراساس',12:'آهک',13:'پوکه',14:'آسفالت',15:'حمل خاک و نخاله'};
 const colors=['#d7191c','#1565c0','#16833b','#7b1fa2','#ef6c00','#008c95','#c2185b','#5d4037','#3949ab','#558b2f','#00897b','#8e2430','#5e35b1','#9a7200'];
 
-const map=L.map('map',{preferCanvas:false}).setView([BASE.lat,BASE.lon],10);
+const map=L.map('map',{preferCanvas:false,zoomSnap:0.1,zoomDelta:0.1}).setView([BASE.lat,BASE.lon],10);
 const tiles=L.tileLayer("https://tile.openstreetmap.de/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap contributors"}).addTo(map);
 const routeItems=[];
 const baseMarker=L.marker([BASE.lat,BASE.lon]).addTo(map).bindPopup('<b>مبدأ مشترک پروژه</b>');
@@ -110,7 +110,7 @@ function fitSelectedRoutesBounds(forPrint=false){
  if(!b.isValid()){map.setView([BASE.lat,BASE.lon],13,{animate:false});return;}
  map.invalidateSize(true);
  // Fit the complete selected-route envelope to the full printable map frame.
- map.fitBounds(b,{padding:[0,0],animate:false,maxZoom:18});
+ map.fitBounds(b,{padding:[0,0],animate:false,maxZoom:19});
 }
 async function printMap(){
  updateSelectedSummary();
@@ -136,6 +136,6 @@ window.addEventListener('afterprint',()=>{
 window.addEventListener('beforeprint',()=>{
  const el=document.getElementById('map');el.style.width='222mm';el.style.height='151mm';
  map.invalidateSize(true);
- requestAnimationFrame(()=>{map.invalidateSize(true);fitSelectedRoutesBounds(true);});
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{map.invalidateSize(true);fitSelectedRoutesBounds(true);}));
 });
 </script></body></html>
