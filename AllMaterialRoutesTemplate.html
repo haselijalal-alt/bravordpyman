@@ -17,8 +17,8 @@ html,body{height:100%;margin:0;font-family:Tahoma,Arial,sans-serif;color:#14243a
 .swatch{width:10px;height:10px;border-radius:3px;flex:none;margin-top:3px}.rname{font-size:15px;font-weight:800;line-height:1.65;color:#14243a}.meta{font-size:13px;font-weight:800;color:#1769aa;margin-top:0;line-height:1.6;white-space:nowrap}.route-info{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .toggle{margin-right:auto;accent-color:#1477aa}#map{height:100%;min-height:360px}
 .status{font-size:10px;color:#52677d;padding:5px 2px}
-.workflow{border:1px solid #dce5ef;border-radius:10px;padding:9px;margin-bottom:10px;background:#f8fbfe}
-.workflow h3{margin:0 0 5px;font-size:13px;color:#123b5a}
+.workflow{display:none;border:1px solid #dce5ef;border-radius:10px;padding:9px;margin-bottom:10px;background:#f8fbfe}
+.workflow.is-open{display:block}.workflow h3{margin:0 0 5px;font-size:13px;color:#123b5a}
 .wf-section{border-top:1px solid #e1e9f1;padding-top:8px;margin-top:8px}
 .wf-section>b{display:block;font-size:11px;color:#183d5a;margin-bottom:6px}
 .wf-section label{display:block;font-size:10px;color:#61758a;margin:5px 0 3px}
@@ -47,7 +47,7 @@ html,body{height:100%;margin:0;font-family:Tahoma,Arial,sans-serif;color:#14243a
 .legend-heading h3{margin:0 0 4px;font-size:13px}
 @media(max-width:720px){.main{grid-template-columns:1fr;grid-template-rows:minmax(230px,44%) 1fr}.side{grid-row:2}.workflow{padding:7px}.target-manager{max-height:85px}}
 
-.signatures{display:none}
+.manage-btn{border:1px solid #ffffff88;background:#ffffff18;color:#fff;border-radius:8px;padding:8px 11px;font:11px Tahoma;cursor:pointer}.manage-btn:hover{background:#ffffff30}\n.signatures{display:none}
 .leaflet-popup-content{font-family:Tahoma,Arial,sans-serif;line-height:1.9;text-align:right}
 .target-point-label{background:transparent!important;border:0!important;pointer-events:none}.target-point-label .target-dot{display:block;width:14px;height:14px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 3px #26384a}
 @media(max-width:720px){.main{grid-template-columns:1fr;grid-template-rows:minmax(180px,32%) 1fr}.side{grid-row:2;border-left:0;border-top:1px solid #dce5ef}.top{padding:10px 12px}.brand{font-size:14px}}
@@ -62,7 +62,7 @@ html,body{height:100%;margin:0;font-family:Tahoma,Arial,sans-serif;color:#14243a
  .main{display:grid!important;grid-template-columns:65mm 1fr!important;direction:rtl!important;width:287mm!important;height:151mm!important;min-height:151mm!important;overflow:hidden!important}
  .side{display:block!important;visibility:visible!important;overflow:hidden!important;height:151mm!important;padding:2mm 3mm!important;border:0.3mm solid #cbd5df!important;background:#fff!important}
  .side h3,.hint,.status,.toggle{display:none!important}
- .workflow,.alternative-panel,.legend-heading{display:none!important}
+ .workflow,.alternative-panel,.legend-heading,#manageBtn{display:none!important}
  .route{break-inside:avoid;border:0;border-bottom:.2mm solid #dce4ec;border-radius:0;padding:1.35mm 0!important;margin:0!important;gap:2mm}
  .route.is-hidden{display:none!important}
  .swatch{width:3.2mm!important;height:3.2mm!important;border-radius:1mm;margin-top:1mm}
@@ -81,11 +81,11 @@ html,body{height:100%;margin:0;font-family:Tahoma,Arial,sans-serif;color:#14243a
 }
 </style></head>
 <body><div id="app">
-<header class="top"><div><div class="brand">صورت جلسه حمل مصالح</div><div class="sub" id="selectedSummary">مصالح انتخابی: در حال آماده‌سازی…</div></div><div style="display:flex;align-items:center;gap:8px"><button id="printBtn" type="button" onclick="printMap()" style="border:1px solid #ffffff88;background:#fff;color:#123b5a;border-radius:8px;padding:8px 12px;font: bold 12px Tahoma;cursor:pointer">چاپ / ذخیره PDF</button><div class="pill" id="count">در حال آماده‌سازی…</div></div></header>
+<header class="top"><div><div class="brand">صورت جلسه حمل مصالح</div><div class="sub" id="selectedSummary">مصالح انتخابی: در حال آماده‌سازی…</div></div><div style="display:flex;align-items:center;gap:8px"><button id="manageBtn" class="manage-btn" type="button" onclick="toggleManagement()">تنظیمات مبدأ و مقصد</button><button id="printBtn" type="button" onclick="printMap()" style="border:1px solid #ffffff88;background:#fff;color:#123b5a;border-radius:8px;padding:8px 12px;font: bold 12px Tahoma;cursor:pointer">چاپ / ذخیره PDF</button><div class="pill" id="count">در حال آماده‌سازی…</div></div></header>
 <div class="main"><aside class="side">
 <section class="workflow">
  <h3>مدیریت پروژه و نقاط</h3>
- <div class="hint">همه مراحل انتخاب مبدأ، ثبت مقصد و محاسبه مسیر در همین نقشه انجام می‌شود.</div>
+ <div class="hint">اگر مسیرها از قبل ثبت شده‌اند، نیازی به این بخش ندارید. برای تغییر مبدأ یا مقصد از گزینه‌های زیر استفاده کنید.</div>
  <div class="wf-section"><b>۱. مبدأ پروژه</b><div class="wf-actions"><button type="button" onclick="setPickMode('origin')" class="wf-btn">انتخاب مبدأ روی نقشه</button><button type="button" onclick="saveProjectPoint()" class="wf-btn wf-light">ذخیره مبدأ</button></div><div id="originValue" class="wf-value"></div></div>
  <div class="wf-section"><b>۲. ثبت مقصد</b>
   <label for="materialRow">ردیف مصالح / مقصد</label><select id="materialRow"><option value="2">سیمان</option><option value="3">شن و ماسه</option><option value="4">سنگ لاشه و سنگ معدن</option><option value="5">آجر و سرامیک</option><option value="6">بلوک و قطعات پیش‌ساخته</option><option value="7">میلگرد</option><option value="8">کارهای فولادی سبک</option><option value="9">کارهای فولادی سنگین</option><option value="10">کابل و مفتول</option><option value="11">اساس و زیراساس</option><option value="12">آهک</option><option value="13">پوکه</option><option value="14">آسفالت</option><option value="15">حمل خاک و نخاله</option></select>
@@ -97,7 +97,7 @@ html,body{height:100%;margin:0;font-family:Tahoma,Arial,sans-serif;color:#14243a
  </div>
  <div class="wf-section"><b>۳. مقصدهای ثبت‌شده</b><div id="targetManager" class="target-manager"></div><button type="button" class="wf-btn wf-wide" onclick="rebuildAllRoutes()">محاسبه / به‌روزرسانی همه مسیرها</button></div>
 </section>
-<div id="alternativePanel" class="alternative-panel" style="display:none"><b>مسیرهای جایگزین مقصد</b><div id="alternativeChoices"></div></div><div class="legend-heading"><h3>راهنمای مسیرها</h3><div class="hint">برای نمایش یا پنهان‌کردن هر مسیر، تیک کنار آن را تغییر دهید.</div></div>
+<div id="alternativePanel" class="alternative-panel" style="display:none"><b>مسیرهای جایگزین مقصد</b><div id="alternativeChoices"></div></div><div class="legend-heading"><h3>مسیرهای حمل مصالح</h3><div class="hint">مسیرهای موردنظر را برای نمایش و چاپ انتخاب کنید.</div></div>
 <div id="legend"></div><div id="status" class="status">در حال دریافت مسیرها…</div></aside><div id="map"></div></div><footer class="signatures"><div class="sig">امضای پیمانکار</div><div class="sig">امضای مشاور</div><div class="sig">امضای کارفرما</div></footer></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script>
@@ -114,8 +114,8 @@ const routeItems=[];
 let pickMode=null;
 let selectedTargetRow=Number(document.getElementById('materialRow')?.value||2);
 let selectedTargetPoint=null;
-function setWorkflowStatus(message){const el=document.getElementById('workflowStatus');if(el)el.textContent=message;}
-function setPickMode(mode){pickMode=mode;setWorkflowStatus(mode==='origin'?'روی نقشه کلیک کنید تا مبدأ پروژه تعیین شود.':'روی نقشه کلیک کنید تا مقصد ردیف انتخاب‌شده تعیین شود.');}
+function toggleManagement(){const panel=document.querySelector(".workflow");const opened=panel.classList.toggle("is-open");const btn=document.getElementById("manageBtn");btn.textContent=opened?"بستن تنظیمات":"تنظیمات مبدأ و مقصد";if(opened){setWorkflowStatus("در این بخش می‌توانید مبدأ و مقصدها را مدیریت کنید.");}}\nfunction setWorkflowStatus(message){const el=document.getElementById('workflowStatus');if(el)el.textContent=message;}
+function setPickMode(mode){document.querySelector(".workflow").classList.add("is-open");document.getElementById("manageBtn").textContent="بستن تنظیمات";pickMode=mode;setWorkflowStatus(mode==='origin'?'روی نقشه کلیک کنید تا مبدأ پروژه تعیین شود.':'روی نقشه کلیک کنید تا مقصد ردیف انتخاب‌شده تعیین شود.');}
 function updateOriginValue(){document.getElementById('originValue').textContent=BASE.lat.toFixed(6)+', '+BASE.lon.toFixed(6);}
 function setOrigin(lat,lon){BASE={lat:Number(lat),lon:Number(lon)};if(baseMarker)map.removeLayer(baseMarker);baseMarker=L.marker([BASE.lat,BASE.lon]).addTo(map).bindPopup('<b>مبدأ پروژه</b>');updateOriginValue();setWorkflowStatus('مبدأ پروژه تغییر کرد. برای ثبت دائمی، «ذخیره مبدأ» را بزنید.');}
 function downloadText(filename,content){const blob=new Blob([content],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);}
