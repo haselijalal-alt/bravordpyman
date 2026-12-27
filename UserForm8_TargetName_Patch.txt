@@ -1,26 +1,55 @@
-' در روال ReadTarget در UserForm8، متغیرها را این‌گونه تعریف کن:
-Dim fso As Object
-Dim TS As Object
-Dim s As String
-Dim targetName As String
+' این کد، جایگزین کامل روال Private Sub ReadTarget در کد UserForm8 شود.
+' نام تارگت در ستون D همان ردیف ذخیره می‌شود.
+' مختصات در ستون B می‌ماند و ستون C (مسافت) دست‌نخورده است.
 
-' بعد از خواندن خط اول فایل target.txt، خط دوم را هم بخوان:
-If Not TS.AtEndOfStream Then
-    s = Trim$(TS.ReadLine)
-End If
-If Not TS.AtEndOfStream Then
-    targetName = Trim$(TS.ReadLine)
-End If
-TS.Close
+Private Sub ReadTarget(ByVal targetRow As Long)
 
-' بخش ذخیره در شیت را با این بخش جایگزین کن:
-If s = "" Then
-    MsgBox "مختصات تارگت خالی است.", vbExclamation
+    Dim fso As Object
+    Dim stm As Object
+    Dim fileText As String
+    Dim lines As Variant
+    Dim s As String
+    Dim targetName As String
+
+    On Error GoTo ErrHandler
+
+    Set fso = CreateObject("Scripting.FileSystemObject")
+
+    If Not fso.FileExists(TargetFile()) Then Exit Sub
+
+    ' فایل خروجی نقشه UTF-8 است؛ برای حفظ حروف فارسی با ADODB.Stream خوانده می‌شود.
+    Set stm = CreateObject("ADODB.Stream")
+    stm.Type = 2
+    stm.Charset = "utf-8"
+    stm.Open
+    stm.LoadFromFile TargetFile()
+    fileText = stm.ReadText(-1)
+    stm.Close
+
+    lines = Split(Replace(fileText, vbCr, ""), vbLf)
+
+    If UBound(lines) >= 0 Then s = Trim$(CStr(lines(0)))
+    If UBound(lines) >= 1 Then targetName = Trim$(CStr(lines(1)))
+
+    If s = "" Then
+        MsgBox "مختصات تارگت خالی است.", vbExclamation
+        GoTo CleanUp
+    End If
+
+    ' B = مختصات مقصد، D = نام تارگت
+    WS_FRM().Cells(targetRow, "B").Value = s
+    WS_FRM().Cells(targetRow, "D").Value = targetName
+
+    MsgBox "مختصات و نام تارگت در ردیف " & targetRow & " ذخیره شد.", vbInformation
+
+CleanUp:
+    On Error Resume Next
+    If Not stm Is Nothing Then If stm.State = 1 Then stm.Close
+    If fso.FileExists(TargetFile()) Then fso.DeleteFile TargetFile(), True
     Exit Sub
-End If
 
-WS_FRM().Cells(targetRow, "B").Value = s
-WS_FRM().Cells(targetRow, "D").Value = targetName
+ErrHandler:
+    MsgBox "خطا در ذخیره تارگت: " & Err.Description, vbCritical
+    Resume CleanUp
 
-' ستون B همچنان مختصات و ستون D نام تارگت است.
-' ستون C (مسافت مسیر) بدون تغییر باقی می‌ماند.
+End Sub
