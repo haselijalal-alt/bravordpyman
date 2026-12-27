@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>نقشه جامع مسیر حمل مصالح | BIM</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <style>
 *{box-sizing:border-box}html,body{height:100%;margin:0;font-family:Tahoma,Arial,sans-serif;color:#14243a;background:#eef3f8}
 #app{height:100%;display:grid;grid-template-rows:auto 1fr}.top{background:linear-gradient(120deg,#102d4d,#176b9b);color:white;padding:13px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 3px 14px #102d4d30}
@@ -14,14 +14,14 @@
 <body><div id="app">
 <header class="top"><div><div class="brand">گروه توسعه‌دهندگان BIM | نقشه جامع حمل مصالح</div><div class="sub">نمایش هم‌زمان مسیرهای ثبت‌شده در اکسل</div></div><div class="pill" id="count">در حال آماده‌سازی…</div></header>
 <div class="main"><aside class="side"><h3>راهنمای مسیرها</h3><div class="hint">هر رنگ نمایانگر یک نوع مصالح است. برای نمایش یا پنهان‌کردن مسیر، تیک کنار نام آن را تغییر دهید. محاسبه مسیرها به اینترنت نیاز دارد.</div><div id="legend"></div><div id="status" class="status">در حال دریافت مسیرها…</div></aside><div id="map"></div></div></div>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script>
 const BASE=__BASEPOINT__;
 const ROUTES=__ROUTES__;
 const MATERIAL_NAMES={2:'سیمان',3:'شن و ماسه',4:'سنگ لاشه و سنگ معدن',5:'آجر و سرامیک',6:'بلوک و قطعات پیش‌ساخته',7:'میلگرد',8:'کارهای فولادی سبک',9:'کارهای فولادی سنگین',10:'کابل و مفتول',11:'اساس و زیراساس',12:'آهک',13:'پوکه',14:'آسفالت',15:'حمل خاک و نخاله'};
 const colors=['#e53935','#1565c0','#2e7d32','#8e24aa','#ef6c00','#00838f','#ad1457','#5d4037','#3949ab','#7cb342','#6d4c41','#00acc1','#c0a000','#546e7a'];
 const map=L.map('map',{preferCanvas:true}).setView([BASE.lat,BASE.lon],10);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:20,attribution:'© OpenStreetMap contributors © CARTO'}).addTo(map);
+L.tileLayer("https://tile.openstreetmap.de/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap contributors"}).addTo(map);
 const allLayers=[],bounds=[[BASE.lat,BASE.lon]];
 L.marker([BASE.lat,BASE.lon]).addTo(map).bindPopup('<b>مبدأ مشترک پروژه</b>');
 const legend=document.getElementById('legend'),status=document.getElementById('status');
