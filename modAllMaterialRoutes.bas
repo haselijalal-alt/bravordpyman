@@ -22,6 +22,14 @@ Private Function AMR_Number(ByVal n As Double) As String
     AMR_Number = Replace(Format$(n, "0.000000"), Application.DecimalSeparator, ".")
 End Function
 
+Private Function AMR_JsonString(ByVal value As String) As String
+    value = Replace(value, "\\", "\\\\")
+    value = Replace(value, """", "\""")
+    value = Replace(value, vbCr, " ")
+    value = Replace(value, vbLf, " ")
+    AMR_JsonString = """" & value & """"
+End Function
+
 Public Sub ShowAllMaterialRoutes()
     Dim wsD As Worksheet, wsF As Worksheet, baseRaw As String
     Dim baseLat As Double, baseLon As Double, pLat As Double, pLon As Double
@@ -45,7 +53,7 @@ Public Sub ShowAllMaterialRoutes()
         If Len(raw) > 0 Then
             If AMR_ParsePoint(raw, pLat, pLon) Then
                 If n > 0 Then json = json & ","
-                json = json & "{""row"":" & CStr(r) & ",""point"":""" & AMR_Number(pLat) & "," & AMR_Number(pLon) & """}"
+                json = json & "{""row"":" & CStr(r) & ",""point"":""" & AMR_Number(pLat) & "," & AMR_Number(pLon) & """,""targetName"":" & AMR_JsonString(Trim$(CStr(wsF.Cells(r, "D").Value2))) & "}"
                 n = n + 1
             End If
         End If
