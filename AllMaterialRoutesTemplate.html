@@ -38,6 +38,12 @@ html,body{height:100%;margin:0;font-family:Tahoma,Arial,sans-serif;color:#14243a
 .target-row span{flex:1;min-width:0;overflow-wrap:anywhere}
 .target-row button{border:0;border-radius:5px;padding:4px 6px;font:9px Tahoma;background:#e8f1f8;color:#14527c;cursor:pointer}
 .legend-heading{border-top:1px solid #dce5ef;margin-top:10px;padding-top:8px}
+.alternative-panel{border:1px solid #c9d9e8;background:#f3f8fc;border-radius:8px;padding:8px;margin:8px 0}
+.alternative-panel>b{font-size:11px;display:block;margin-bottom:5px;color:#153e5e}
+.alt-choice{display:block;width:100%;margin:4px 0;padding:7px;border:1px solid #d2e0ec;border-radius:6px;background:#fff;color:#164e75;text-align:right;font:10px Tahoma;cursor:pointer}
+.alt-choice.active{background:#e2f1fb;border-color:#3188bd;font-weight:bold}
+.alt-btn{border:1px solid #cbdceb;background:#e8f1f8;color:#14527c;border-radius:5px;padding:4px 6px;font:9px Tahoma;cursor:pointer;white-space:nowrap}
+
 .legend-heading h3{margin:0 0 4px;font-size:13px}
 @media(max-width:720px){.main{grid-template-columns:1fr;grid-template-rows:minmax(230px,44%) 1fr}.side{grid-row:2}.workflow{padding:7px}.target-manager{max-height:85px}}
 
@@ -90,7 +96,7 @@ html,body{height:100%;margin:0;font-family:Tahoma,Arial,sans-serif;color:#14243a
  </div>
  <div class="wf-section"><b>۳. مقصدهای ثبت‌شده</b><div id="targetManager" class="target-manager"></div><button type="button" class="wf-btn wf-wide" onclick="rebuildAllRoutes()">محاسبه / به‌روزرسانی همه مسیرها</button></div>
 </section>
-<div class="legend-heading"><h3>راهنمای مسیرها</h3><div class="hint">برای نمایش یا پنهان‌کردن هر مسیر، تیک کنار آن را تغییر دهید.</div></div>
+<div id="alternativePanel" class="alternative-panel" style="display:none"><b>مسیرهای جایگزین مقصد</b><div id="alternativeChoices"></div></div><div class="legend-heading"><h3>راهنمای مسیرها</h3><div class="hint">برای نمایش یا پنهان‌کردن هر مسیر، تیک کنار آن را تغییر دهید.</div></div>
 <div id="legend"></div><div id="status" class="status">در حال دریافت مسیرها…</div></aside><div id="map"></div></div><footer class="signatures"><div class="sig">امضای پیمانکار</div><div class="sig">امضای مشاور</div><div class="sig">امضای کارفرما</div></footer></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script>
@@ -128,8 +134,8 @@ const legend=document.getElementById('legend'),status=document.getElementById('s
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function addCard(r,i,color){
  const el=document.createElement('div');el.className='route';
- el.innerHTML='<span class="swatch" style="background:'+color+'"></span><div class="route-info"><div class="rname">'+esc(r.name)+(r.targetName?' ('+esc(r.targetName)+')':'')+'</div><div class="meta" id="meta'+i+'">در حال محاسبه مسیر…</div></div><input class="toggle" type="checkbox" checked aria-label="نمایش مسیر">';
- legend.appendChild(el);return {meta:el.querySelector('#meta'+i),toggle:el.querySelector('input')};
+ el.innerHTML='<span class="swatch" style="background:'+color+'"></span><div class="route-info"><div class="rname">'+esc(r.name)+(r.targetName?' ('+esc(r.targetName)+')':'')+'</div><div class="meta" id="meta'+i+'">در حال محاسبه مسیر…</div></div><button type="button" class="alt-btn">گزینه‌ها</button><input class="toggle" type="checkbox" checked aria-label="نمایش مسیر">';
+ legend.appendChild(el);return {meta:el.querySelector('#meta'+i),toggle:el.querySelector('input'),alt:el.querySelector('.alt-btn')};
 }
 async function loadRoute(r,i){
  const color=colors[i%colors.length];r.name=MATERIAL_NAMES[r.row]||('مصالح ردیف '+r.row);const ui=addCard(r,i,color);
@@ -147,7 +153,9 @@ async function loadRoute(r,i){
   line.bindPopup(popup);marker.bindPopup(popup);
   ui.meta.textContent=new Intl.NumberFormat('fa-IR',{maximumFractionDigits:1}).format(km)+' کیلومتر';
   ui.toggle.addEventListener('change',()=>{if(ui.toggle.checked){line.addTo(map);marker.addTo(map);if(targetLabel)targetLabel.addTo(map);ui.toggle.closest('.route').classList.remove('is-hidden');}else{map.removeLayer(line);map.removeLayer(marker);if(targetLabel)map.removeLayer(targetLabel);ui.toggle.closest('.route').classList.add('is-hidden');}updateSelectedSummary();});
-  routeItems.push({line,marker,targetLabel,geometryBounds:line.getBounds(),toggle:ui.toggle});
+  const routeItem={line,marker,targetLabel,geometryBounds:line.getBounds(),toggle:ui.toggle,route:r,row:Number(r.row),distance:rt.distance,duration:rt.duration,ui};
+  ui.alt.addEventListener('click',()=>loadAlternativeRoutes(routeItem));
+  routeItems.push(routeItem);
  }catch(e){ui.meta.textContent='مسیر دریافت نشد؛ اتصال اینترنت یا سرویس مسیریابی را بررسی کنید.';ui.toggle.disabled=true;}
 }
 function rebuildAllRoutes(){
@@ -155,6 +163,30 @@ function rebuildAllRoutes(){
  routeItems.length=0;legend.innerHTML='';document.getElementById('count').textContent=ROUTES.length+' مسیر ثبت‌شده';
  status.textContent='مسیرها در حال محاسبه مجدد هستند…';updateOriginValue();renderTargetManager();
  (async()=>{let next=0,finished=0;const worker=async()=>{while(true){const i=next++;if(i>=ROUTES.length)return;await loadRoute(ROUTES[i],i);finished++;status.textContent='محاسبه مسیرها: '+finished+' از '+ROUTES.length;}};await Promise.all(Array.from({length:Math.min(4,ROUTES.length)},()=>worker()));updateSelectedSummary();status.textContent='به‌روزرسانی مسیرها کامل شد.';fitSelectedRoutesBounds();})();
+}
+async function loadAlternativeRoutes(item){
+ const panel=document.getElementById('alternativePanel'),choices=document.getElementById('alternativeChoices');
+ panel.style.display='block';choices.textContent='در حال دریافت مسیرهای جایگزین…';
+ const point=parsePoint(item.route.point);if(!point){choices.textContent='مختصات مقصد نامعتبر است.';return;}
+ try{
+  const url='https://router.project-osrm.org/route/v1/driving/'+BASE.lon+','+BASE.lat+';'+point.lon+','+point.lat+'?overview=full&geometries=geojson&steps=false&alternatives=true';
+  const response=await fetch(url);if(!response.ok)throw new Error('HTTP '+response.status);
+  const data=await response.json();if(data.code!=='Ok'||!data.routes?.length)throw new Error('No routes');
+  choices.innerHTML='';
+  data.routes.forEach((route,index)=>{
+   const km=route.distance/1000,min=Math.round(route.duration/60);
+   const btn=document.createElement('button');btn.type='button';btn.className='alt-choice'+(index===0?' active':'');
+   btn.textContent='مسیر '+(index+1)+' — '+new Intl.NumberFormat('fa-IR',{maximumFractionDigits:1}).format(km)+' کیلومتر، '+new Intl.NumberFormat('fa-IR').format(min)+' دقیقه';
+   btn.onclick=()=>{
+    item.line.clearLayers();item.line.addData(route.geometry);item.line.setStyle({color:colors[(item.row-2)%colors.length]||'#1565c0',weight:5,opacity:.88});
+    item.distance=route.distance;item.duration=route.duration;item.geometryBounds=item.line.getBounds();
+    item.ui.meta.textContent=new Intl.NumberFormat('fa-IR',{maximumFractionDigits:1}).format(km)+' کیلومتر';
+    [...choices.querySelectorAll('.alt-choice')].forEach(x=>x.classList.remove('active'));btn.classList.add('active');
+    fitSelectedRoutesBounds();
+   };
+   choices.appendChild(btn);
+  });
+ }catch(e){choices.textContent='مسیر جایگزین دریافت نشد؛ اتصال اینترنت یا سرویس مسیریابی را بررسی کنید.';}
 }
 function updateSelectedSummary(){
  const selected=[...document.querySelectorAll('#legend .route')].filter(el=>{const cb=el.querySelector('input.toggle');return cb && cb.checked;}).map(el=>el.querySelector('.rname')?.textContent?.trim()).filter(Boolean);
