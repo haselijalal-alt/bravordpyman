@@ -114,7 +114,8 @@ const routeItems=[];
 let pickMode=null;
 let selectedTargetRow=Number(document.getElementById('materialRow')?.value||2);
 let selectedTargetPoint=null;
-function toggleManagement(){const panel=document.querySelector(".workflow");const opened=panel.classList.toggle("is-open");const btn=document.getElementById("manageBtn");btn.textContent=opened?"بستن تنظیمات":"تنظیمات مبدأ و مقصد";if(opened){setWorkflowStatus("در این بخش می‌توانید مبدأ و مقصدها را مدیریت کنید.");}}\nfunction setWorkflowStatus(message){const el=document.getElementById('workflowStatus');if(el)el.textContent=message;}
+function toggleManagement(){const panel=document.querySelector(".workflow");const opened=panel.classList.toggle("is-open");const btn=document.getElementById("manageBtn");btn.textContent=opened?"بستن تنظیمات":"تنظیمات مبدأ و مقصد";if(opened){setWorkflowStatus("در این بخش می‌توانید مبدأ و مقصدها را مدیریت کنید.");}}
+function setWorkflowStatus(message){const el=document.getElementById('workflowStatus');if(el)el.textContent=message;}
 function setPickMode(mode){document.querySelector(".workflow").classList.add("is-open");document.getElementById("manageBtn").textContent="بستن تنظیمات";pickMode=mode;setWorkflowStatus(mode==='origin'?'روی نقشه کلیک کنید تا مبدأ پروژه تعیین شود.':'روی نقشه کلیک کنید تا مقصد ردیف انتخاب‌شده تعیین شود.');}
 function updateOriginValue(){document.getElementById('originValue').textContent=BASE.lat.toFixed(6)+', '+BASE.lon.toFixed(6);}
 function setOrigin(lat,lon){BASE={lat:Number(lat),lon:Number(lon)};if(baseMarker)map.removeLayer(baseMarker);baseMarker=L.marker([BASE.lat,BASE.lon]).addTo(map).bindPopup('<b>مبدأ پروژه</b>');updateOriginValue();setWorkflowStatus('مبدأ پروژه تغییر کرد. برای ثبت دائمی، «ذخیره مبدأ» را بزنید.');}
