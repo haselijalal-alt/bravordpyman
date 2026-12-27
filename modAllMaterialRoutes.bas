@@ -23,8 +23,8 @@ Private Function AMR_Number(ByVal n As Double) As String
 End Function
 
 Private Function AMR_JsonString(ByVal value As String) As String
-    value = Replace(value, "\\", "\\\\")
-    value = Replace(value, """", "\""")
+    value = Replace(value, "\", "-")
+    value = Replace(value, """", "'")
     value = Replace(value, vbCr, " ")
     value = Replace(value, vbLf, " ")
     AMR_JsonString = """" & value & """"
