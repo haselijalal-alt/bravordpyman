@@ -1,15 +1,6 @@
 Attribute VB_Name = "modAllMaterialRoutes"
 Option Explicit
 
-' نقشه جامع مسیرهای مصالح - داده ها از DATA!B8 و FRM!B2:B15 خوانده می شوند.
-Private Function AMR_JsonEscape(ByVal s As String) As String
-    s = Replace(s, "\\", "\\\\")
-    s = Replace(s, """", "\"""")
-    s = Replace(s, vbCr, "\\r")
-    s = Replace(s, vbLf, "\\n")
-    AMR_JsonEscape = s
-End Function
-
 Private Function AMR_ParsePoint(ByVal raw As String, ByRef lat As Double, ByRef lon As Double) As Boolean
     Dim p As Variant, a As String, b As String
     raw = Trim$(raw)
@@ -35,14 +26,13 @@ Public Sub ShowAllMaterialRoutes()
     Dim wsD As Worksheet, wsF As Worksheet, baseRaw As String
     Dim baseLat As Double, baseLon As Double, pLat As Double, pLon As Double
     Dim r As Long, n As Long, raw As String, json As String, template As String
-    Dim fso As Object, ts As Object, html As String, outPath As String, templatePath As String
+    Dim fso As Object, stm As Object, html As String, outPath As String, templatePath As String
     Dim errMsg As String
 
     On Error GoTo Fail
     Set wsD = ThisWorkbook.Worksheets("DATA")
     Set wsF = ThisWorkbook.Worksheets("FRM")
 
-    ' فرم UserForm8 فعلی پروژه، مبدأ را در DATA!B8 ذخیره می‌کند.
     baseRaw = Trim$(CStr(wsD.Range("B8").Value2))
     If Not AMR_ParsePoint(baseRaw, baseLat, baseLon) Then
         MsgBox "Invalid project coordinates in DATA!B8. Set the project point first.", vbExclamation, "All material routes"
@@ -75,19 +65,24 @@ Public Sub ShowAllMaterialRoutes()
         Exit Sub
     End If
 
-    Set ts = fso.OpenTextFile(templatePath, 1, False, -1)
-    template = ts.ReadAll: ts.Close
+    Set stm = CreateObject("ADODB.Stream")
+    stm.Type = 2: stm.Charset = "utf-8": stm.Open
+    stm.LoadFromFile templatePath
+    template = stm.ReadText(-1): stm.Close
     html = Replace(template, "__BASEPOINT__", "{""lat"":" & AMR_Number(baseLat) & ",""lon"":" & AMR_Number(baseLon) & "}")
     html = Replace(html, "__ROUTES__", json)
 
-    Set ts = fso.CreateTextFile(outPath, True, True)
-    ts.Write html: ts.Close
+    Set stm = CreateObject("ADODB.Stream")
+    stm.Type = 2: stm.Charset = "utf-8": stm.Open
+    stm.WriteText html
+    stm.SaveToFile outPath, 2
+    stm.Close
     ThisWorkbook.FollowHyperlink outPath
     Exit Sub
 
 Fail:
     errMsg = "Error creating the combined route map:" & vbCrLf & Err.Number & " - " & Err.Description
     On Error Resume Next
-    If Not ts Is Nothing Then ts.Close
-    MsgBox errMsg, vbCritical, "نقشه جامع مسیرها"
+    If Not stm Is Nothing Then If stm.State = 1 Then stm.Close
+    MsgBox errMsg, vbCritical, "All material routes"
 End Sub
