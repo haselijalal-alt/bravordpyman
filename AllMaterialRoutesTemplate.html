@@ -17,6 +17,30 @@ html,body{height:100%;margin:0;font-family:Tahoma,Arial,sans-serif;color:#14243a
 .swatch{width:10px;height:10px;border-radius:3px;flex:none;margin-top:3px}.rname{font-size:15px;font-weight:800;line-height:1.65;color:#14243a}.meta{font-size:13px;font-weight:800;color:#1769aa;margin-top:0;line-height:1.6;white-space:nowrap}.route-info{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .toggle{margin-right:auto;accent-color:#1477aa}#map{height:100%;min-height:360px}
 .status{font-size:10px;color:#52677d;padding:5px 2px}
+.workflow{border:1px solid #dce5ef;border-radius:10px;padding:9px;margin-bottom:10px;background:#f8fbfe}
+.workflow h3{margin:0 0 5px;font-size:13px;color:#123b5a}
+.wf-section{border-top:1px solid #e1e9f1;padding-top:8px;margin-top:8px}
+.wf-section>b{display:block;font-size:11px;color:#183d5a;margin-bottom:6px}
+.wf-section label{display:block;font-size:10px;color:#61758a;margin:5px 0 3px}
+.wf-section input,.wf-section select{width:100%;height:34px;border:1px solid #d5e0eb;border-radius:7px;padding:0 8px;font:11px Tahoma;margin:3px 0;min-width:0;background:#fff}
+.wf-actions{display:flex;gap:5px;margin:5px 0}
+.wf-btn{background:#1769aa;color:#fff;border:0;border-radius:7px;padding:7px 8px;font:10px Tahoma;cursor:pointer;flex:1}
+.wf-light{background:#e8f1f8;color:#14527c;border:1px solid #cbdceb}
+.wf-wide{width:100%;margin-top:7px}
+.wf-value,.wf-status{font-size:10px;line-height:1.7;color:#52677d;overflow-wrap:anywhere;margin-top:4px}
+.search-row{display:flex;gap:5px;margin-top:5px}.search-row input{flex:1;min-width:0}
+.search-row button{background:#1769aa;color:white;border:0;border-radius:7px;padding:0 9px;font:10px Tahoma}
+.search-results{display:none;max-height:120px;overflow:auto;background:white;border:1px solid #dce5ef;border-radius:7px}
+.search-result{padding:7px;border-bottom:1px solid #edf1f5;font-size:10px;line-height:1.6;cursor:pointer}
+.search-result:hover{background:#edf7fb}
+.target-manager{max-height:150px;overflow:auto}
+.target-row{display:flex;align-items:center;gap:5px;padding:5px 2px;border-bottom:1px solid #e7edf3;font-size:10px}
+.target-row span{flex:1;min-width:0;overflow-wrap:anywhere}
+.target-row button{border:0;border-radius:5px;padding:4px 6px;font:9px Tahoma;background:#e8f1f8;color:#14527c;cursor:pointer}
+.legend-heading{border-top:1px solid #dce5ef;margin-top:10px;padding-top:8px}
+.legend-heading h3{margin:0 0 4px;font-size:13px}
+@media(max-width:720px){.main{grid-template-columns:1fr;grid-template-rows:minmax(230px,44%) 1fr}.side{grid-row:2}.workflow{padding:7px}.target-manager{max-height:85px}}
+
 .signatures{display:none}
 .leaflet-popup-content{font-family:Tahoma,Arial,sans-serif;line-height:1.9;text-align:right}
 .target-point-label{background:transparent!important;border:0!important;pointer-events:none}.target-point-label .target-dot{display:block;width:14px;height:14px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 3px #26384a}
@@ -51,18 +75,55 @@ html,body{height:100%;margin:0;font-family:Tahoma,Arial,sans-serif;color:#14243a
 </style></head>
 <body><div id="app">
 <header class="top"><div><div class="brand">صورت جلسه حمل مصالح</div><div class="sub" id="selectedSummary">مصالح انتخابی: در حال آماده‌سازی…</div></div><div style="display:flex;align-items:center;gap:8px"><button id="printBtn" type="button" onclick="printMap()" style="border:1px solid #ffffff88;background:#fff;color:#123b5a;border-radius:8px;padding:8px 12px;font: bold 12px Tahoma;cursor:pointer">چاپ / ذخیره PDF</button><div class="pill" id="count">در حال آماده‌سازی…</div></div></header>
-<div class="main"><aside class="side"><h3>راهنمای مسیرها</h3><div class="hint">هر رنگ نمایانگر یک نوع مصالح است. برای نمایش یا پنهان‌کردن مسیر، تیک کنار نام آن را تغییر دهید. محاسبه مسیرها به اینترنت نیاز دارد.</div><div id="legend"></div><div id="status" class="status">در حال دریافت مسیرها…</div></aside><div id="map"></div></div><footer class="signatures"><div class="sig">امضای پیمانکار</div><div class="sig">امضای مشاور</div><div class="sig">امضای کارفرما</div></footer></div>
+<div class="main"><aside class="side">
+<section class="workflow">
+ <h3>مدیریت پروژه و نقاط</h3>
+ <div class="hint">همه مراحل انتخاب مبدأ، ثبت مقصد و محاسبه مسیر در همین نقشه انجام می‌شود.</div>
+ <div class="wf-section"><b>۱. مبدأ پروژه</b><div class="wf-actions"><button type="button" onclick="setPickMode('origin')" class="wf-btn">انتخاب مبدأ روی نقشه</button><button type="button" onclick="saveProjectPoint()" class="wf-btn wf-light">ذخیره مبدأ</button></div><div id="originValue" class="wf-value"></div></div>
+ <div class="wf-section"><b>۲. ثبت مقصد</b>
+  <label for="materialRow">ردیف مصالح / مقصد</label><select id="materialRow"><option value="2">سیمان</option><option value="3">شن و ماسه</option><option value="4">سنگ لاشه و سنگ معدن</option><option value="5">آجر و سرامیک</option><option value="6">بلوک و قطعات پیش‌ساخته</option><option value="7">میلگرد</option><option value="8">کارهای فولادی سبک</option><option value="9">کارهای فولادی سنگین</option><option value="10">کابل و مفتول</option><option value="11">اساس و زیراساس</option><option value="12">آهک</option><option value="13">پوکه</option><option value="14">آسفالت</option><option value="15">حمل خاک و نخاله</option></select>
+  <input id="targetNameInput" type="text" placeholder="نام تارگت / محل تأمین مصالح">
+  <div class="wf-actions"><button type="button" onclick="setPickMode('target')" class="wf-btn">انتخاب مقصد روی نقشه</button><button type="button" onclick="saveSelectedTarget()" class="wf-btn wf-light">ذخیره مقصد</button></div>
+  <div class="search-row"><input id="placeSearch" type="search" placeholder="جست‌وجوی شهر، خیابان یا نشانی" autocomplete="off"><button type="button" onclick="searchPlace()">جست‌وجو</button></div>
+  <div id="searchResults" class="search-results"></div>
+  <div id="workflowStatus" class="wf-status">برای انتخاب مبدأ یا مقصد، حالت موردنظر را فعال و روی نقشه کلیک کنید.</div>
+ </div>
+ <div class="wf-section"><b>۳. مقصدهای ثبت‌شده</b><div id="targetManager" class="target-manager"></div><button type="button" class="wf-btn wf-wide" onclick="rebuildAllRoutes()">محاسبه / به‌روزرسانی همه مسیرها</button></div>
+</section>
+<div class="legend-heading"><h3>راهنمای مسیرها</h3><div class="hint">برای نمایش یا پنهان‌کردن هر مسیر، تیک کنار آن را تغییر دهید.</div></div>
+<div id="legend"></div><div id="status" class="status">در حال دریافت مسیرها…</div></aside><div id="map"></div></div><footer class="signatures"><div class="sig">امضای پیمانکار</div><div class="sig">امضای مشاور</div><div class="sig">امضای کارفرما</div></footer></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script>
-const BASE=__BASEPOINT__;
-const ROUTES=__ROUTES__;
+const INITIAL_BASE=__BASEPOINT__;
+const INITIAL_ROUTES=__ROUTES__;
+let BASE={...INITIAL_BASE};
+let ROUTES=INITIAL_ROUTES.map(r=>({...r}));
 const MATERIAL_NAMES={2:'سیمان',3:'شن و ماسه',4:'سنگ لاشه و سنگ معدن',5:'آجر و سرامیک',6:'بلوک و قطعات پیش‌ساخته',7:'میلگرد',8:'کارهای فولادی سبک',9:'کارهای فولادی سنگین',10:'کابل و مفتول',11:'اساس و زیراساس',12:'آهک',13:'پوکه',14:'آسفالت',15:'حمل خاک و نخاله'};
 const colors=['#d7191c','#1565c0','#16833b','#7b1fa2','#ef6c00','#008c95','#c2185b','#5d4037','#3949ab','#558b2f','#00897b','#8e2430','#5e35b1','#9a7200'];
 
 const map=L.map('map',{preferCanvas:false,zoomSnap:0.1,zoomDelta:0.1}).setView([BASE.lat,BASE.lon],10);
 const tiles=L.tileLayer("https://tile.openstreetmap.de/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap contributors"}).addTo(map);
 const routeItems=[];
-const baseMarker=L.marker([BASE.lat,BASE.lon]).addTo(map).bindPopup('<b>مبدأ مشترک پروژه</b>');
+let pickMode=null;
+let selectedTargetRow=Number(document.getElementById('materialRow')?.value||2);
+let selectedTargetPoint=null;
+function setWorkflowStatus(message){const el=document.getElementById('workflowStatus');if(el)el.textContent=message;}
+function setPickMode(mode){pickMode=mode;setWorkflowStatus(mode==='origin'?'روی نقشه کلیک کنید تا مبدأ پروژه تعیین شود.':'روی نقشه کلیک کنید تا مقصد ردیف انتخاب‌شده تعیین شود.');}
+function updateOriginValue(){document.getElementById('originValue').textContent=BASE.lat.toFixed(6)+', '+BASE.lon.toFixed(6);}
+function setOrigin(lat,lon){BASE={lat:Number(lat),lon:Number(lon)};if(baseMarker)map.removeLayer(baseMarker);baseMarker=L.marker([BASE.lat,BASE.lon]).addTo(map).bindPopup('<b>مبدأ پروژه</b>');updateOriginValue();setWorkflowStatus('مبدأ پروژه تغییر کرد. برای ثبت دائمی، «ذخیره مبدأ» را بزنید.');}
+function downloadText(filename,content){const blob=new Blob([content],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);}
+function saveProjectPoint(){downloadText('project.txt',BASE.lat.toFixed(6)+','+BASE.lon.toFixed(6));setWorkflowStatus('فایل project.txt دانلود شد؛ آن را در مرحله دریافت مبدأ در اکسل استفاده کنید.');}
+function setTargetForRow(row,lat,lon,name){const point={row:Number(row),point:Number(lat).toFixed(6)+','+Number(lon).toFixed(6),targetName:String(name||'').trim()};const idx=ROUTES.findIndex(r=>Number(r.row)===point.row);if(idx>=0)ROUTES[idx]=point;else ROUTES.push(point);ROUTES.sort((a,b)=>a.row-b.row);selectedTargetRow=point.row;selectedTargetPoint={lat:Number(lat),lon:Number(lon),row:point.row,name:point.targetName};renderTargetManager();setWorkflowStatus('مقصد ردیف '+point.row+' ثبت شد. برای ذخیره در اکسل، «ذخیره مقصد» را بزنید.');}
+function saveSelectedTarget(){const r=ROUTES.find(x=>Number(x.row)===selectedTargetRow);if(!r){setWorkflowStatus('برای این ردیف هنوز مقصدی ثبت نشده است.');return;}downloadText('target.txt',r.point+'\n'+(r.targetName||''));setWorkflowStatus('فایل target.txt برای مقصد انتخابی دانلود شد.');}
+function renderTargetManager(){const box=document.getElementById('targetManager');if(!box)return;box.innerHTML='';ROUTES.forEach(r=>{const el=document.createElement('div');el.className='target-row';const label=document.createElement('span');label.textContent=(MATERIAL_NAMES[r.row]||('ردیف '+r.row))+': '+(r.targetName||r.point);const choose=document.createElement('button');choose.textContent='انتخاب';choose.onclick=()=>{selectedTargetRow=Number(r.row);document.getElementById('materialRow').value=String(r.row);selectedTargetPoint={...parsePoint(r.point),row:Number(r.row),name:r.targetName||''};document.getElementById('targetNameInput').value=r.targetName||'';setWorkflowStatus('مقصد انتخاب شد؛ می‌توانید آن را اصلاح یا ذخیره کنید.');};const remove=document.createElement('button');remove.textContent='حذف';remove.onclick=()=>{ROUTES=ROUTES.filter(x=>Number(x.row)!==Number(r.row));renderTargetManager();rebuildAllRoutes();};el.append(label,choose,remove);box.appendChild(el);});}
+function parsePoint(s){const p=String(s||'').split(',').map(Number);return p.length>=2&&p.every(Number.isFinite)?{lat:p[0],lon:p[1]}:null;}
+function commitPickedPoint(lat,lon){if(pickMode==='origin'){setOrigin(lat,lon);pickMode=null;return;}if(pickMode==='target'){const name=document.getElementById('targetNameInput').value.trim();if(!name){setWorkflowStatus('ابتدا نام تارگت را وارد کنید.');document.getElementById('targetNameInput').focus();return;}setTargetForRow(selectedTargetRow,lat,lon,name);pickMode=null;return;}setWorkflowStatus('ابتدا حالت انتخاب مبدأ یا مقصد را فعال کنید.');}
+map.on('click',e=>commitPickedPoint(e.latlng.lat,e.latlng.lng));
+async function searchPlace(){const q=document.getElementById('placeSearch').value.trim(),box=document.getElementById('searchResults');if(!q){setWorkflowStatus('نام مکان یا نشانی را وارد کنید.');return;}box.innerHTML='';box.style.display='none';setWorkflowStatus('در حال جست‌وجوی مکان…');try{const res=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=fa&q='+encodeURIComponent(q),{headers:{Accept:'application/json'}});if(!res.ok)throw new Error('HTTP '+res.status);const items=await res.json();if(!items.length){setWorkflowStatus('مکانی پیدا نشد؛ عبارت دیگری را امتحان کنید.');return;}items.forEach(item=>{const el=document.createElement('div');el.className='search-result';el.textContent=item.display_name;el.onclick=()=>{const lat=Number(item.lat),lon=Number(item.lon);map.setView([lat,lon],16);if(pickMode==='origin'){setOrigin(lat,lon);pickMode=null;}else{const name=document.getElementById('targetNameInput').value.trim()||item.name||item.display_name.split(',')[0];document.getElementById('targetNameInput').value=name;setTargetForRow(selectedTargetRow,lat,lon,name);pickMode=null;}box.style.display='none';};box.appendChild(el);});box.style.display='block';setWorkflowStatus(items.length+' نتیجه پیدا شد؛ مکان موردنظر را انتخاب کنید.');}catch(e){setWorkflowStatus('جست‌وجو انجام نشد؛ اتصال اینترنت را بررسی کنید.');}}
+document.getElementById('placeSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchPlace();}});
+document.getElementById('materialRow').addEventListener('change',e=>{selectedTargetRow=Number(e.target.value);const r=ROUTES.find(x=>Number(x.row)===selectedTargetRow);document.getElementById('targetNameInput').value=r?.targetName||'';});
+
+let baseMarker=L.marker([BASE.lat,BASE.lon]).addTo(map).bindPopup('<b>مبدأ پروژه</b>');
 const legend=document.getElementById('legend'),status=document.getElementById('status');
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function addCard(r,i,color){
@@ -89,6 +150,12 @@ async function loadRoute(r,i){
   routeItems.push({line,marker,targetLabel,geometryBounds:line.getBounds(),toggle:ui.toggle});
  }catch(e){ui.meta.textContent='مسیر دریافت نشد؛ اتصال اینترنت یا سرویس مسیریابی را بررسی کنید.';ui.toggle.disabled=true;}
 }
+function rebuildAllRoutes(){
+ routeItems.forEach(item=>{map.removeLayer(item.line);map.removeLayer(item.marker);if(item.targetLabel)map.removeLayer(item.targetLabel);});
+ routeItems.length=0;legend.innerHTML='';document.getElementById('count').textContent=ROUTES.length+' مسیر ثبت‌شده';
+ status.textContent='مسیرها در حال محاسبه مجدد هستند…';updateOriginValue();renderTargetManager();
+ (async()=>{let next=0,finished=0;const worker=async()=>{while(true){const i=next++;if(i>=ROUTES.length)return;await loadRoute(ROUTES[i],i);finished++;status.textContent='محاسبه مسیرها: '+finished+' از '+ROUTES.length;}};await Promise.all(Array.from({length:Math.min(4,ROUTES.length)},()=>worker()));updateSelectedSummary();status.textContent='به‌روزرسانی مسیرها کامل شد.';fitSelectedRoutesBounds();})();
+}
 function updateSelectedSummary(){
  const selected=[...document.querySelectorAll('#legend .route')].filter(el=>{const cb=el.querySelector('input.toggle');return cb && cb.checked;}).map(el=>el.querySelector('.rname')?.textContent?.trim()).filter(Boolean);
  document.getElementById('selectedSummary').textContent=selected.length?'مصالح انتخابی: '+selected.join('، '):'مصالح انتخابی: هیچ مسیری انتخاب نشده است';
@@ -104,6 +171,7 @@ function updateSelectedSummary(){
  status.textContent='بارگذاری مسیرها کامل شد. برای دیدن جزئیات روی مسیر یا نشانگر مقصد کلیک کنید.';
  fitSelectedRoutesBounds();
 })();
+updateOriginValue();renderTargetManager();
 function fitSelectedRoutesBounds(forPrint=false){
  const selected=routeItems.filter(item=>item.toggle.checked);
  const layers=[baseMarker,...selected.flatMap(item=>[item.line,item.marker])];
