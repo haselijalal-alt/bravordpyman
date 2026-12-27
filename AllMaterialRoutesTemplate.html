@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>نقشه جامع مسیر حمل مصالح | BIM</title>
+<title>صورت جلسه حمل مصالح | BIM</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <style>
 *{box-sizing:border-box}
@@ -17,6 +17,29 @@ html,body{height:100%;margin:0;font-family:Tahoma,Arial,sans-serif;color:#14243a
 .swatch{width:10px;height:10px;border-radius:3px;flex:none;margin-top:3px}.rname{font-size:11px;font-weight:bold}.meta{font-size:9px;color:#63758a;margin-top:3px;line-height:1.5}
 .toggle{margin-right:auto;accent-color:#1477aa}#map{height:100%;min-height:360px}
 .status{font-size:10px;color:#52677d;padding:5px 2px}
+.signatures{display:none}
+@media print{
+ @page{size:A4 landscape;margin:5mm}
+ html,body,#app{width:100%;height:auto;min-height:0;margin:0;background:#fff!important}
+ #app{display:grid;grid-template-rows:13mm 160mm 22mm;gap:2mm}
+ .top{height:13mm;padding:0 3mm;box-shadow:none;background:#123d60!important;color:#fff!important;border:0;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+ .brand{font-size:16px}.sub,.pill,#printBtn{display:none!important}
+ .main{display:grid;grid-template-columns:63mm 1fr;direction:rtl;width:100%;height:160mm;min-height:160mm}
+ .side{display:block!important;overflow:hidden!important;height:160mm;padding:2mm 3mm;border:1px solid #cbd5df;border-radius:2mm;background:#fff!important}
+ .side h3{font-size:11px;margin:0 0 2mm}
+ .hint,.status,.toggle{display:none!important}
+ .route{break-inside:avoid;border:0;border-bottom:1px solid #dce4ec;border-radius:0;padding:1.2mm 0;margin:0;gap:2mm}
+ .swatch{width:3mm;height:3mm;border-radius:1mm;margin-top:1mm}
+ .rname{font-size:9px;color:#182a3d!important}
+ .meta{font-size:8px;color:#25384d!important;margin-top:.5mm}
+ #map{width:100%;height:160mm;min-height:160mm}
+ .leaflet-control-zoom{display:none!important}
+ .leaflet-tile,.leaflet-pane,.leaflet-overlay-pane,.leaflet-marker-pane,.leaflet-tooltip-pane{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;filter:none!important}
+ .route-text{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+ .signatures{display:grid;grid-template-columns:repeat(3,1fr);gap:8mm;align-items:end;height:22mm;padding:1mm 5mm 0}
+ .sig{border-top:1px solid #26384a;text-align:center;padding-top:2mm;font: bold 10px Tahoma;color:#17283b}
+ *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+}
 .leaflet-popup-content{font-family:Tahoma,Arial,sans-serif;line-height:1.9;text-align:right}
 .route-text-icon{background:transparent;border:0}
 .route-text{display:inline-block;white-space:nowrap;direction:rtl;font:700 9px Tahoma,Arial,sans-serif;line-height:1.2;color:var(--route-color);text-shadow:-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,1px 1px 0 #fff,0 0 3px #fff;transform-origin:center center;pointer-events:none}
@@ -36,8 +59,8 @@ html,body{height:100%;margin:0;font-family:Tahoma,Arial,sans-serif;color:#14243a
 }
 </style></head>
 <body><div id="app">
-<header class="top"><div><div class="brand">صورت مجلس مسیرهای حمل و نقل</div><div class="sub">گروه توسعه‌دهندگان BIM | نمایش مسیرهای ثبت‌شده در اکسل</div></div><div style="display:flex;align-items:center;gap:8px"><button id="printBtn" type="button" onclick="window.print()" style="border:1px solid #ffffff88;background:#fff;color:#123b5a;border-radius:8px;padding:8px 12px;font: bold 12px Tahoma;cursor:pointer">چاپ / ذخیره PDF</button><div class="pill" id="count">در حال آماده‌سازی…</div></div></header>
-<div class="main"><aside class="side"><h3>راهنمای مسیرها</h3><div class="hint">هر رنگ نمایانگر یک نوع مصالح است. برای نمایش یا پنهان‌کردن مسیر، تیک کنار نام آن را تغییر دهید. محاسبه مسیرها به اینترنت نیاز دارد.</div><div id="legend"></div><div id="status" class="status">در حال دریافت مسیرها…</div></aside><div id="map"></div></div></div>
+<header class="top"><div><div class="brand">صورت جلسه حمل مصالح</div><div class="sub">گروه توسعه‌دهندگان BIM | نمایش مسیرهای ثبت‌شده در اکسل</div></div><div style="display:flex;align-items:center;gap:8px"><button id="printBtn" type="button" onclick="window.print()" style="border:1px solid #ffffff88;background:#fff;color:#123b5a;border-radius:8px;padding:8px 12px;font: bold 12px Tahoma;cursor:pointer">چاپ / ذخیره PDF</button><div class="pill" id="count">در حال آماده‌سازی…</div></div></header>
+<div class="main"><aside class="side"><h3>راهنمای مسیرها</h3><div class="hint">هر رنگ نمایانگر یک نوع مصالح است. برای نمایش یا پنهان‌کردن مسیر، تیک کنار نام آن را تغییر دهید. محاسبه مسیرها به اینترنت نیاز دارد.</div><div id="legend"></div><div id="status" class="status">در حال دریافت مسیرها…</div></aside><div id="map"></div></div><footer class="signatures"><div class="sig">امضای پیمانکار</div><div class="sig">امضای مشاور</div><div class="sig">امضای کارفرما</div></footer></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script>
 const BASE=__BASEPOINT__;
@@ -82,7 +105,7 @@ async function loadRoute(r,i){
    icon:L.divIcon({className:'route-text-icon',html:labelHtml,iconSize:[1,1],iconAnchor:[0,0]})}).addTo(map);
   const popup='<b>'+esc(r.name)+'</b><br>مسافت: '+km.toFixed(1)+' کیلومتر<br>زمان تقریبی: '+Math.round(min)+' دقیقه';
   line.bindPopup(popup);marker.bindPopup(popup);label.bindPopup(popup);
-  ui.meta.textContent=km.toFixed(1)+' کیلومتر | '+Math.round(min)+' دقیقه';
+  ui.meta.textContent=km.toFixed(1)+' کیلومتر';
   ui.toggle.addEventListener('change',()=>{if(ui.toggle.checked){line.addTo(map);marker.addTo(map);label.addTo(map);}else{map.removeLayer(line);map.removeLayer(marker);map.removeLayer(label);}});
   allLayers.push(line);
  }catch(e){ui.meta.textContent='مسیر دریافت نشد؛ اتصال اینترنت یا سرویس مسیریابی را بررسی کنید.';ui.toggle.disabled=true;}
@@ -91,4 +114,5 @@ async function loadRoute(r,i){
  document.getElementById('count').textContent=ROUTES.length+' مسیر ثبت‌شده';
  status.textContent='مبدأ و مقصدهای دارای مختصات نمایش داده شدند. برای دیدن جزئیات روی مسیر یا نشانگر مقصد کلیک کنید.';
  if(bounds.length>1)map.fitBounds(bounds,{padding:[28,28]});})();
+window.addEventListener('beforeprint',()=>{map.invalidateSize();if(bounds.length>1)map.fitBounds(bounds,{padding:[18,18]});});
 </script></body></html>
