@@ -91,11 +91,17 @@ function updateSelectedSummary(){
  const selected=[...document.querySelectorAll('#legend .route')].filter(el=>{const cb=el.querySelector('input.toggle');return cb && cb.checked;}).map(el=>el.querySelector('.rname')?.textContent?.trim()).filter(Boolean);
  document.getElementById('selectedSummary').textContent=selected.length?'مصالح انتخابی: '+selected.join('، '):'مصالح انتخابی: هیچ مسیری انتخاب نشده است';
 }
-(async()=>{let good=0;for(let i=0;i<ROUTES.length;i++){await loadRoute(ROUTES[i],i);good++;}
+(async()=>{
  document.getElementById('count').textContent=ROUTES.length+' مسیر ثبت‌شده';
+ status.textContent='مسیرها هم‌زمان در حال بارگذاری هستند…';
+ let next=0,finished=0;
+ const worker=async()=>{while(true){const i=next++;if(i>=ROUTES.length)return;try{await loadRoute(ROUTES[i],i);}catch(e){}finished++;status.textContent='بارگذاری مسیرها: '+finished+' از '+ROUTES.length;}};
+ const workers=Array.from({length:Math.min(4,ROUTES.length)},()=>worker());
+ await Promise.all(workers);
  updateSelectedSummary();
- status.textContent='مبدأ و مقصدهای دارای مختصات نمایش داده شدند. برای دیدن جزئیات روی مسیر یا نشانگر مقصد کلیک کنید.';
- fitSelectedRoutesBounds();})();
+ status.textContent='بارگذاری مسیرها کامل شد. برای دیدن جزئیات روی مسیر یا نشانگر مقصد کلیک کنید.';
+ fitSelectedRoutesBounds();
+})();
 function fitSelectedRoutesBounds(){
  const selected=routeItems.filter(item=>item.toggle.checked);
  const layers=[baseMarker,...selected.flatMap(item=>[item.line,item.marker])];
