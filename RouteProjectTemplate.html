@@ -1,0 +1,1644 @@
+
+<!DOCTYPE html>
+
+<html lang="fa">
+
+<head>
+
+<meta charset="utf-8">
+
+<title>Route Project Map</title>
+
+<meta name="viewport"
+      content="width=device-width, initial-scale=1">
+
+<link rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+
+<script
+src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js">
+</script>
+
+
+<style>
+
+/*==================================================
+                    PAGE
+==================================================*/
+
+html,
+body
+{
+    width:100%;
+    height:100%;
+
+    margin:0;
+    padding:0;
+
+    overflow:hidden;
+
+    font-family:tahoma;
+}
+
+
+#map
+{
+    width:100%;
+    height:100%;
+}
+
+
+/*==================================================
+                    PANEL
+==================================================*/
+
+#panel
+{
+    position:absolute;
+
+    top:10px;
+    right:10px;
+
+    z-index:9999;
+
+    width:250px;
+
+    background:white;
+
+    padding:8px;
+
+    border-radius:8px;
+
+    box-shadow:0 2px 10px #777;
+
+    direction:ltr;
+
+    font-family:tahoma;
+
+    font-size:12px;
+
+    text-align:center;
+}
+
+
+/*==================================================
+                 MATERIAL NAME
+==================================================*/
+
+.materialName
+{
+    font-size:15px;
+
+    font-weight:bold;
+
+    margin-bottom:7px;
+
+    padding-bottom:6px;
+
+    border-bottom:1px solid #ddd;
+
+    color:#222;
+}
+
+
+/*==================================================
+                 ROUTE LIST
+==================================================*/
+
+.routeList
+{
+    width:100%;
+}
+
+
+.routeItem
+{
+    box-sizing:border-box;
+
+    width:100%;
+
+    padding:7px 5px;
+
+    margin-top:4px;
+
+    border:1px solid #d5d5d5;
+
+    border-radius:5px;
+
+    cursor:pointer;
+
+    background:#fafafa;
+
+    text-align:center;
+
+    font-size:12px;
+
+    user-select:none;
+}
+
+
+.routeItem:hover
+{
+    background:#eeeeee;
+}
+
+
+.routeItem.selected
+{
+    background:#e7f0ff;
+
+    border:2px solid #1976d2;
+
+    font-weight:bold;
+}
+
+
+/*==================================================
+                  SAVE BUTTON
+==================================================*/
+
+button
+{
+    margin-top:7px;
+
+    padding:6px 12px;
+
+    border:0;
+
+    border-radius:5px;
+
+    background:#1976d2;
+
+    color:white;
+
+    cursor:pointer;
+
+    font-family:tahoma;
+
+    font-size:12px;
+}
+
+
+button:hover
+{
+    background:#125aa0;
+}
+
+
+/*==================================================
+                  POINT LABEL
+==================================================*/
+
+.pointLabel
+{
+    background:white;
+
+    color:red;
+
+    border:1px solid red;
+
+    border-radius:5px;
+
+    padding:4px 8px;
+
+    font-size:12px;
+
+    font-weight:bold;
+}
+
+
+/*==================================================
+                DISTANCE LABEL
+==================================================*/
+
+.distanceLabel
+{
+    background:white;
+
+    color:red;
+
+    border:1px solid red;
+
+    border-radius:6px;
+
+    padding:5px 10px;
+
+    font-size:13px;
+
+    font-weight:bold;
+
+    box-shadow:0 1px 5px #777;
+
+    white-space:nowrap;
+}
+
+</style>
+
+</head>
+
+
+<body>
+
+
+<!--================================================
+                    MAP
+=================================================-->
+
+<div id="map"></div>
+
+
+<!--================================================
+                   PANEL
+=================================================-->
+
+<div id="panel">
+
+    <div id="materialName"
+         class="materialName">
+    </div>
+
+
+    <div id="routeList"
+         class="routeList">
+    </div>
+
+
+    <button onclick="SaveSelectedRoute()">
+
+        Save road (km)
+
+    </button>
+
+</div>
+
+
+<script>
+
+
+/*==================================================
+              DATA RECEIVED FROM VBA
+==================================================*/
+
+
+/*
+    #TARGET#
+        نقطه مبنا = DATA!B8
+
+    #PROJECT#
+        نقطه مقصد = FRM!B2:B15
+
+    #MATERIAL#
+        نام مصالح
+
+    #SAVENAME#
+        نام فایل ذخیره
+*/
+
+
+var ProjectPoint =
+    "#TARGET#";
+
+
+var TargetPoint =
+    "#PROJECT#";
+
+
+var MaterialName =
+    "#MATERIAL#";
+
+
+var SaveName =
+    "#SAVENAME#";
+
+
+/*==================================================
+                  SHOW MATERIAL
+==================================================*/
+
+document.getElementById(
+    "materialName"
+).innerHTML =
+    MaterialName;
+
+
+/*==================================================
+                  PARSE POINT
+==================================================*/
+
+function ParsePoint(txt)
+{
+
+    if(!txt)
+    {
+        return null;
+    }
+
+
+    txt =
+        String(txt).trim();
+
+
+    var p =
+        txt.split(",");
+
+
+    if(p.length < 2)
+    {
+        return null;
+    }
+
+
+    var lat =
+        parseFloat(
+            p[0]
+        );
+
+
+    var lon =
+        parseFloat(
+            p[1]
+        );
+
+
+    if(
+        isNaN(lat) ||
+        isNaN(lon)
+    )
+    {
+        return null;
+    }
+
+
+    return [
+
+        lat,
+
+        lon
+
+    ];
+
+}
+
+
+/*==================================================
+                     POINTS
+==================================================*/
+
+var project =
+    ParsePoint(
+        ProjectPoint
+    );
+
+
+var target =
+    ParsePoint(
+        TargetPoint
+    );
+
+
+/*==================================================
+                  VARIABLES
+==================================================*/
+
+var map = null;
+
+
+var projectMarker = null;
+
+var targetMarker = null;
+
+
+var routes = [];
+
+
+var routeLayers = [];
+
+
+var selectedRoute = null;
+
+
+var distanceMarker = null;
+
+
+var routeDistance = 0;
+
+var routeDuration = 0;
+
+
+/*==================================================
+                     ICONS
+==================================================*/
+
+var ProjectIcon =
+
+L.divIcon(
+{
+    className:"",
+
+    html:
+        "<div style='" +
+        "width:18px;" +
+        "height:18px;" +
+        "background:green;" +
+        "border:3px solid white;" +
+        "border-radius:50%;" +
+        "'></div>",
+
+    iconSize:[24,24],
+
+    iconAnchor:[12,12]
+});
+
+
+var TargetIcon =
+
+L.divIcon(
+{
+    className:"",
+
+    html:
+        "<div style='" +
+        "width:18px;" +
+        "height:18px;" +
+        "background:red;" +
+        "border:3px solid white;" +
+        "border-radius:50%;" +
+        "'></div>",
+
+    iconSize:[24,24],
+
+    iconAnchor:[12,12]
+});
+
+
+/*==================================================
+               VALIDATE POINTS
+==================================================*/
+
+function ValidatePoints()
+{
+
+    if(!project)
+    {
+        return false;
+    }
+
+
+    if(!target)
+    {
+        return false;
+    }
+
+
+    return true;
+
+}
+
+
+/*==================================================
+                  INIT MAP
+==================================================*/
+
+function InitMap()
+{
+
+    if(!ValidatePoints())
+    {
+        return;
+    }
+
+
+    map =
+
+        L.map(
+            "map",
+            {
+                zoomControl:true
+            }
+        );
+
+
+    /*----------------------------------------------
+                  MAP TILE LAYER
+    ----------------------------------------------*/
+
+    L.tileLayer(
+        "https://tile.openstreetmap.de/{z}/{x}/{y}.png",
+        {
+            maxZoom: 19,
+            attribution: "&copy; OpenStreetMap contributors"
+        }
+    ).addTo(map);
+
+
+    /*----------------------------------------------
+                  PROJECT
+                  نقطه مبنا
+    ----------------------------------------------*/
+
+    projectMarker =
+
+        L.marker(
+
+            project,
+
+            {
+                icon:ProjectIcon
+            }
+
+        )
+
+        .addTo(map)
+
+        .bindTooltip(
+
+            "PROJECT",
+
+            {
+                permanent:true,
+
+                direction:"top",
+
+                offset:[0,-15],
+
+                className:"pointLabel"
+            }
+
+        );
+
+
+    /*----------------------------------------------
+                   TARGET
+                   نقطه مقصد
+    ----------------------------------------------*/
+
+    targetMarker =
+
+        L.marker(
+
+            target,
+
+            {
+                icon:TargetIcon
+            }
+
+        )
+
+        .addTo(map)
+
+        .bindTooltip(
+
+            "TARGET",
+
+            {
+                permanent:true,
+
+                direction:"top",
+
+                offset:[0,-15],
+
+                className:"pointLabel"
+            }
+
+        );
+
+
+    /*----------------------------------------------
+                  FIT MAP
+    ----------------------------------------------*/
+
+    var group =
+
+        L.featureGroup(
+        [
+            projectMarker,
+            targetMarker
+        ]);
+
+
+    if(
+        group.getBounds().isValid()
+    )
+    {
+
+        map.fitBounds(
+
+            group.getBounds(),
+
+            {
+                padding:[60,60]
+            }
+
+        );
+
+    }
+
+
+    /*----------------------------------------------
+                  LOAD ROUTES
+    ----------------------------------------------*/
+
+    LoadRoutes();
+
+}
+
+
+/*==================================================
+                 LOAD ROUTES
+==================================================*/
+
+function LoadRoutes()
+{
+
+    ClearRoutes();
+
+
+    if(!ValidatePoints())
+    {
+        return;
+    }
+
+
+    /*----------------------------------------------
+                 PROJECT = START
+    ----------------------------------------------*/
+
+    var start =
+
+        project[1]
+        +
+        ","
+        +
+        project[0];
+
+
+    /*----------------------------------------------
+                 TARGET = END
+    ----------------------------------------------*/
+
+    var end =
+
+        target[1]
+        +
+        ","
+        +
+        target[0];
+
+
+    /*----------------------------------------------
+                    OSRM
+    ----------------------------------------------*/
+
+    var url =
+
+        "https://router.project-osrm.org/route/v1/driving/"
+        +
+        start
+        +
+        ";"
+        +
+        end
+        +
+        "?overview=full"
+        +
+        "&alternatives=true"
+        +
+        "&steps=false"
+        +
+        "&geometries=geojson";
+
+
+    fetch(url)
+
+    .then(
+
+        function(res)
+        {
+
+            if(!res.ok)
+            {
+
+                throw new Error(
+                    "HTTP " +
+                    res.status
+                );
+
+            }
+
+
+            return res.json();
+
+        }
+
+    )
+
+    .then(
+
+        function(data)
+        {
+
+            if(
+                !data ||
+                !data.routes ||
+                data.routes.length === 0
+            )
+            {
+
+                return;
+
+            }
+
+
+            routes =
+                data.routes;
+
+
+            DrawRoutes();
+
+        }
+
+    )
+
+    .catch(
+
+        function(err)
+        {
+
+            console.log(
+                err
+            );
+
+        }
+
+    );
+
+}
+
+
+/*==================================================
+                  DRAW ROUTES
+==================================================*/
+
+function DrawRoutes()
+{
+
+    ClearRouteLayers();
+
+
+    routes.forEach(
+
+        function(route,index)
+        {
+
+            if(
+                !route.geometry ||
+                !route.geometry.coordinates
+            )
+            {
+                return;
+            }
+
+
+            var points = [];
+
+
+            route.geometry.coordinates.forEach(
+
+                function(p)
+                {
+
+                    points.push(
+                    [
+
+                        p[1],
+
+                        p[0]
+
+                    ]);
+
+                }
+
+            );
+
+
+            var lineColor;
+
+
+            if(index === 0)
+            {
+
+                lineColor =
+                    "#666666";
+
+            }
+
+            else if(index === 1)
+            {
+
+                lineColor =
+                    "#888888";
+
+            }
+
+            else
+            {
+
+                lineColor =
+                    "#AAAAAA";
+
+            }
+
+
+            var line =
+
+                L.polyline(
+
+                    points,
+
+                    {
+
+                        color:lineColor,
+
+                        weight:5,
+
+                        opacity:.7
+
+                    }
+
+                )
+
+                .addTo(map);
+
+
+            line.routeIndex =
+                index;
+
+
+            line.on(
+
+                "click",
+
+                function()
+                {
+
+                    SelectRoute(
+                        this.routeIndex
+                    );
+
+                }
+
+            );
+
+
+            routeLayers.push(
+                line
+            );
+
+        }
+
+    );
+
+
+    BuildRouteList();
+
+
+    /*----------------------------------------------
+                  مسیر اول پیش فرض
+    ----------------------------------------------*/
+
+    if(routes.length > 0)
+    {
+
+        SelectRoute(0);
+
+    }
+
+}
+
+
+/*==================================================
+                BUILD ROUTE LIST
+==================================================*/
+
+function BuildRouteList()
+{
+
+    var list =
+
+        document.getElementById(
+            "routeList"
+        );
+
+
+    if(!list)
+    {
+        return;
+    }
+
+
+    list.innerHTML = "";
+
+
+    routes.forEach(
+
+        function(route,index)
+        {
+
+            var div =
+
+                document.createElement(
+                    "div"
+                );
+
+
+            div.className =
+                "routeItem";
+
+
+            var km =
+
+                (
+                    route.distance /
+                    1000
+                ).toFixed(2);
+
+
+            var min =
+
+                Math.round(
+                    route.duration /
+                    60
+                );
+
+
+            div.innerHTML =
+
+                "Route "
+                +
+                (index + 1)
+                +
+                " - "
+                +
+                km
+                +
+                " km - "
+                +
+                min
+                +
+                " min";
+
+
+            div.id =
+                "routeItem_" +
+                index;
+
+
+            div.onclick =
+
+                function()
+                {
+
+                    SelectRoute(
+                        index
+                    );
+
+                };
+
+
+            list.appendChild(
+                div
+            );
+
+        }
+
+    );
+
+}
+
+
+/*==================================================
+             CLEAR ROUTE LAYERS
+==================================================*/
+
+function ClearRouteLayers()
+{
+
+    routeLayers.forEach(
+
+        function(line)
+        {
+
+            if(map)
+            {
+
+                map.removeLayer(
+                    line
+                );
+
+            }
+
+        }
+
+    );
+
+
+    routeLayers = [];
+
+
+    if(distanceMarker)
+    {
+
+        if(map)
+        {
+
+            map.removeLayer(
+                distanceMarker
+            );
+
+        }
+
+
+        distanceMarker =
+            null;
+
+    }
+
+}
+
+
+/*==================================================
+                  CLEAR ROUTES
+==================================================*/
+
+function ClearRoutes()
+{
+
+    ClearRouteLayers();
+
+
+    routes = [];
+
+
+    selectedRoute = null;
+
+
+    routeDistance = 0;
+
+
+    routeDuration = 0;
+
+}
+
+
+/*==================================================
+                  SELECT ROUTE
+==================================================*/
+
+function SelectRoute(index)
+{
+
+    if(
+        index === null ||
+        index === undefined
+    )
+    {
+        return;
+    }
+
+
+    if(!routes[index])
+    {
+        return;
+    }
+
+
+    selectedRoute =
+        index;
+
+
+    /*----------------------------------------------
+                STYLE MAP ROUTES
+    ----------------------------------------------*/
+
+    routeLayers.forEach(
+
+        function(line,i)
+        {
+
+            if(i === index)
+            {
+
+                line.setStyle(
+                {
+
+                    color:"#0066ff",
+
+                    weight:9,
+
+                    opacity:1
+
+                });
+
+
+                line.bringToFront();
+
+            }
+
+            else
+            {
+
+                line.setStyle(
+                {
+
+                    color:"#999999",
+
+                    weight:5,
+
+                    opacity:.45
+
+                });
+
+            }
+
+        }
+
+    );
+
+
+    /*----------------------------------------------
+                STYLE ROUTE LIST
+    ----------------------------------------------*/
+
+    routes.forEach(
+
+        function(route,i)
+        {
+
+            var item =
+
+                document.getElementById(
+                    "routeItem_" +
+                    i
+                );
+
+
+            if(!item)
+            {
+                return;
+            }
+
+
+            if(i === index)
+            {
+
+                item.classList.add(
+                    "selected"
+                );
+
+            }
+
+            else
+            {
+
+                item.classList.remove(
+                    "selected"
+                );
+
+            }
+
+        }
+
+    );
+
+
+    routeDistance =
+
+        Number(
+            routes[index].distance
+        ) || 0;
+
+
+    routeDuration =
+
+        Number(
+            routes[index].duration
+        ) || 0;
+
+
+    /*----------------------------------------------
+              DISTANCE LABEL
+    ----------------------------------------------*/
+
+    ShowDistanceLabel(
+        index
+    );
+
+}
+
+
+/*==================================================
+                DISTANCE LABEL
+==================================================*/
+
+function ShowDistanceLabel(index)
+{
+
+    if(!routes[index])
+    {
+        return;
+    }
+
+
+    if(distanceMarker)
+    {
+
+        if(map)
+        {
+
+            map.removeLayer(
+                distanceMarker
+            );
+
+        }
+
+
+        distanceMarker =
+            null;
+
+    }
+
+
+    var route =
+        routes[index];
+
+
+    if(
+        !route.geometry ||
+        !route.geometry.coordinates ||
+        route.geometry.coordinates.length === 0
+    )
+    {
+        return;
+    }
+
+
+    var coords =
+        route.geometry.coordinates;
+
+
+    var middle =
+
+        coords[
+            Math.floor(
+                coords.length / 2
+            )
+        ];
+
+
+    var km =
+
+        (
+            route.distance /
+            1000
+        ).toFixed(2);
+
+
+    distanceMarker =
+
+        L.marker(
+
+            [
+
+                middle[1] +
+                0.0008,
+
+                middle[0] +
+                0.001
+
+            ],
+
+            {
+
+                interactive:false,
+
+                icon:
+
+                    L.divIcon(
+                    {
+
+                        className:"",
+
+                        html:
+
+                            "<div class='distanceLabel'>"
+                            +
+                            km
+                            +
+                            " km"
+                            +
+                            "</div>",
+
+                        iconSize:[90,30]
+
+                    })
+
+            }
+
+        )
+
+        .addTo(map);
+
+}
+
+
+/*==================================================
+               SAVE SELECTED ROUTE
+==================================================*/
+
+function SaveSelectedRoute()
+{
+
+    if(
+        selectedRoute === null ||
+        !routes[selectedRoute]
+    )
+    {
+        return;
+    }
+
+
+    var km =
+
+        (
+            routes[selectedRoute].distance
+            /
+            1000
+        ).toFixed(2);
+
+
+    var content =
+        km;
+
+
+    var blob =
+
+        new Blob(
+
+            [content],
+
+            {
+                type:"text/plain"
+            }
+
+        );
+
+
+    var url =
+
+        URL.createObjectURL(
+            blob
+        );
+
+
+    var a =
+
+        document.createElement(
+            "a"
+        );
+
+
+    a.href =
+        url;
+
+
+    /*
+        نام فایل از VBA آمده است.
+
+        مثلا:
+
+        Cement3.txt
+
+        Sand and Gravel4.txt
+
+    */
+
+    a.download =
+        SaveName +
+        ".txt";
+
+
+    document.body.appendChild(
+        a
+    );
+
+
+    a.click();
+
+
+    document.body.removeChild(
+        a
+    );
+
+
+    setTimeout(
+
+        function()
+        {
+
+            URL.revokeObjectURL(
+                url
+            );
+
+        },
+
+        1000
+
+    );
+
+}
+
+
+/*==================================================
+                 GET ROUTE DATA
+==================================================*/
+
+function GetRouteData()
+{
+
+    return {
+
+        target:
+            target,
+
+        project:
+            project,
+
+        selected:
+            selectedRoute,
+
+        distance:
+            routeDistance,
+
+        duration:
+            routeDuration,
+
+        material:
+            MaterialName,
+
+        saveName:
+            SaveName
+
+    };
+
+}
+
+
+/*==================================================
+                  MAP CONTROLS
+==================================================*/
+
+function ShowAllRoutes()
+{
+
+    routeLayers.forEach(
+
+        function(line)
+        {
+
+            line.setStyle(
+            {
+
+                opacity:.7,
+
+                weight:5
+
+            });
+
+        }
+
+    );
+
+}
+
+
+function HideOtherRoutes()
+{
+
+    if(
+        selectedRoute === null
+    )
+    {
+        return;
+    }
+
+
+    routeLayers.forEach(
+
+        function(line,i)
+        {
+
+            if(
+                i !== selectedRoute
+            )
+            {
+
+                line.setStyle(
+                {
+
+                    opacity:0
+
+                });
+
+            }
+
+        }
+
+    );
+
+}
+
+
+function RestoreRoutes()
+{
+
+    routeLayers.forEach(
+
+        function(line)
+        {
+
+            line.setStyle(
+            {
+
+                opacity:.6,
+
+                weight:5
+
+            });
+
+        }
+
+    );
+
+
+    if(
+        selectedRoute !== null
+    )
+    {
+
+        SelectRoute(
+            selectedRoute
+        );
+
+    }
+
+}
+
+
+/*==================================================
+                    MAP START
+==================================================*/
+
+window.onload =
+
+function()
+{
+
+    InitMap();
+
+};
+
+
+/*==================================================
+                  ERROR HANDLER
+==================================================*/
+
+window.onerror =
+
+function(
+    msg,
+    source,
+    line
+)
+{
+
+    console.log(
+
+        msg
+        +
+        " line:"
+        +
+        line
+
+    );
+
+
+    return false;
+
+};
+
+</script>
+
+
+</body>
+
+</html>
