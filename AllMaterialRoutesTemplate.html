@@ -12,14 +12,15 @@
 @media(max-width:720px){.main{grid-template-columns:1fr;grid-template-rows:minmax(180px,32%) 1fr}.side{grid-row:2;border-left:0;border-top:1px solid #dce5ef}.top{padding:10px 12px}.brand{font-size:14px}}\n@page{size:landscape;margin:8mm}@media print{html,body,#app{height:auto;min-height:0;background:#fff}.top{padding:7px 12px;box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}.main{height:175mm;min-height:175mm;grid-template-columns:210px 1fr;break-inside:avoid}.side{overflow:visible;padding:5px}.route{padding:3px;margin:2px 0;break-inside:avoid}.hint{display:none}#map{height:175mm;min-height:175mm}.toggle{display:none}#printBtn{display:none!important}.leaflet-control-zoom{display:none!important}.route-label{box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head>
 <body><div id="app">
-<header class="top"><div><div class="brand">گروه توسعه‌دهندگان BIM | نقشه جامع حمل مصالح</div><div class="sub">نمایش هم‌زمان مسیرهای ثبت‌شده در اکسل</div></div><div style="display:flex;align-items:center;gap:8px"><button id="printBtn" type="button" onclick="window.print()" style="border:1px solid #ffffff88;background:#fff;color:#123b5a;border-radius:8px;padding:8px 12px;font: bold 12px Tahoma;cursor:pointer">چاپ / ذخیره PDF</button><div class="pill" id="count">در حال آماده‌سازی…</div></div></header>
+<header class="top"><div><div class="brand">صورت مجلس مسیرهای حمل و نقل</div><div class="sub">گروه توسعه‌دهندگان BIM | نمایش مسیرهای ثبت‌شده در اکسل</div></div><div style="display:flex;align-items:center;gap:8px"><button id="printBtn" type="button" onclick="window.print()" style="border:1px solid #ffffff88;background:#fff;color:#123b5a;border-radius:8px;padding:8px 12px;font: bold 12px Tahoma;cursor:pointer">چاپ / ذخیره PDF</button><div class="pill" id="count">در حال آماده‌سازی…</div></div></header>
 <div class="main"><aside class="side"><h3>راهنمای مسیرها</h3><div class="hint">هر رنگ نمایانگر یک نوع مصالح است. برای نمایش یا پنهان‌کردن مسیر، تیک کنار نام آن را تغییر دهید. محاسبه مسیرها به اینترنت نیاز دارد.</div><div id="legend"></div><div id="status" class="status">در حال دریافت مسیرها…</div></aside><div id="map"></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script>
 const BASE=__BASEPOINT__;
 const ROUTES=__ROUTES__;
 const MATERIAL_NAMES={2:'سیمان',3:'شن و ماسه',4:'سنگ لاشه و سنگ معدن',5:'آجر و سرامیک',6:'بلوک و قطعات پیش‌ساخته',7:'میلگرد',8:'کارهای فولادی سبک',9:'کارهای فولادی سنگین',10:'کابل و مفتول',11:'اساس و زیراساس',12:'آهک',13:'پوکه',14:'آسفالت',15:'حمل خاک و نخاله'};
-const colors=['#e53935','#1565c0','#2e7d32','#8e24aa','#ef6c00','#00838f','#ad1457','#5d4037','#3949ab','#7cb342','#6d4c41','#00acc1','#c0a000','#546e7a'];
+const colors=['#d7191c','#1565c0','#16833b','#7b1fa2','#ef6c00','#008c95','#c2185b','#5d4037','#3949ab','#558b2f','#00897b','#8e2430','#5e35b1','#9a7200'];
+const labelFractions=[0.18,0.82,0.36,0.64,0.48,0.25,0.75,0.42,0.58,0.12,0.88,0.31,0.69,0.53];
 const map=L.map('map',{preferCanvas:true}).setView([BASE.lat,BASE.lon],10);
 L.tileLayer("https://tile.openstreetmap.de/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap contributors"}).addTo(map);
 const allLayers=[],bounds=[[BASE.lat,BASE.lon]];
@@ -30,17 +31,6 @@ function addCard(r,i,color){
  const el=document.createElement('div');el.className='route';
  el.innerHTML='<span class="swatch" style="background:'+color+'"></span><div style="flex:1"><div class="rname">'+esc(r.name)+'</div><div class="meta" id="meta'+i+'">در حال محاسبه مسیر…</div></div><input class="toggle" type="checkbox" checked aria-label="نمایش مسیر">';
  legend.appendChild(el);return {meta:el.querySelector('#meta'+i),toggle:el.querySelector('input')};
-}
-function routeBearing(from,to){
- const rad=Math.PI/180,lat1=from[1]*rad,lat2=to[1]*rad,dLon=(to[0]-from[0])*rad;
- const y=Math.sin(dLon)*Math.cos(lat2);
- const x=Math.cos(lat1)*Math.sin(lat2)-Math.sin(lat1)*Math.cos(lat2)*Math.cos(dLon);
- return (Math.atan2(y,x)*180/Math.PI+360)%360;
-}
-function makeArrow(position,bearing,color){
- return L.marker(position,{interactive:false,keyboard:false,zIndexOffset:700,
-  icon:L.divIcon({className:'route-direction-icon',iconSize:[28,28],iconAnchor:[14,14],
-   html:'<div style="width:28px;height:28px;border-radius:50%;background:#fff;border:2px solid '+color+';box-shadow:0 1px 5px #0005;display:flex;align-items:center;justify-content:center;color:'+color+';font:bold 23px Arial;transform:rotate('+bearing+'deg);line-height:24px">↑</div>'})});
 }
 async function loadRoute(r,i){
  const color=colors[i%colors.length];r.name=MATERIAL_NAMES[r.row]||('مصالح ردیف '+r.row);const ui=addCard(r,i,color);
@@ -55,19 +45,17 @@ async function loadRoute(r,i){
   const line=L.geoJSON(rt.geometry,{style:{color,weight:5,opacity:.88}}).addTo(map);
   const marker=L.circleMarker([lat,lon],{radius:7,color:'#fff',weight:2,fillColor:color,fillOpacity:1}).addTo(map);
   const coords=rt.geometry.coordinates;
-  const mid=coords[Math.floor(coords.length/2)];
+  const fraction=labelFractions[i%labelFractions.length];
+  const idx=Math.max(0,Math.min(coords.length-1,Math.floor((coords.length-1)*fraction)));
+  const labelPoint=coords[idx];
   const label=L.tooltip({permanent:true,direction:'center',className:'route-label',opacity:1})
-   .setLatLng([mid[1],mid[0]]).setContent(esc(r.name)+' '+km.toFixed(1)+'km').addTo(map);
+   .setLatLng([labelPoint[1],labelPoint[0]]).setContent(esc(r.name)+' | '+km.toFixed(1)+' کیلومتر')
+   .addTo(map);
   const arrows=[];
-  [0.25,0.5,0.75].forEach(function(f){
-   const idx=Math.max(1,Math.min(coords.length-1,Math.floor((coords.length-1)*f)));
-   const here=coords[idx],towardProject=coords[idx-1];
-   arrows.push(makeArrow([here[1],here[0]],routeBearing(here,towardProject),color).addTo(map));
-  });
   const popup='<b>'+esc(r.name)+'</b><br>مسافت: '+km.toFixed(1)+' کیلومتر<br>زمان تقریبی: '+Math.round(min)+' دقیقه';
   line.bindPopup(popup);marker.bindPopup(popup);label.bindPopup(popup);
   ui.meta.textContent=km.toFixed(1)+' کیلومتر | '+Math.round(min)+' دقیقه';
-  ui.toggle.addEventListener('change',()=>{if(ui.toggle.checked){line.addTo(map);marker.addTo(map);label.addTo(map);arrows.forEach(x=>x.addTo(map));}else{map.removeLayer(line);map.removeLayer(marker);map.removeLayer(label);arrows.forEach(x=>map.removeLayer(x));}});
+  ui.toggle.addEventListener('change',()=>{if(ui.toggle.checked){line.addTo(map);marker.addTo(map);label.addTo(map);}else{map.removeLayer(line);map.removeLayer(marker);map.removeLayer(label);}});
   allLayers.push(line);
  }catch(e){ui.meta.textContent='مسیر دریافت نشد؛ اتصال اینترنت یا سرویس مسیریابی را بررسی کنید.';ui.toggle.disabled=true;}
 }
