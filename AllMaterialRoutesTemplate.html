@@ -37,7 +37,7 @@ html,body{height:100%;margin:0;font-family:Tahoma,Arial,sans-serif;color:#14243a
  .rname{font-size:12px!important;font-weight:800!important;color:#182a3d!important;line-height:1.5!important}
  .meta{font-size:11px!important;font-weight:800!important;color:#1769aa!important;margin-top:0!important;line-height:1.5!important}
  .route-info{gap:1.5mm!important}
- #map{display:block!important;visibility:visible!important;width:222mm!important;height:151mm!important;min-height:151mm!important;background:#e8f1f5!important;overflow:hidden!important}
+ #map{display:block!important;visibility:visible!important;width:var(--print-map-width,222mm)!important;height:var(--print-map-height,151mm)!important;min-height:0!important;justify-self:center!important;align-self:center!important;background:#e8f1f5!important;overflow:hidden!important}
  .leaflet-container{background:#e8f1f5!important}
  .leaflet-control-container{display:none!important}
  .leaflet-pane,.leaflet-tile-pane,.leaflet-overlay-pane,.leaflet-marker-pane{visibility:visible!important;opacity:1!important;display:block!important}
@@ -102,13 +102,24 @@ function updateSelectedSummary(){
  status.textContent='بارگذاری مسیرها کامل شد. برای دیدن جزئیات روی مسیر یا نشانگر مقصد کلیک کنید.';
  fitSelectedRoutesBounds();
 })();
-function fitSelectedRoutesBounds(){
+function fitSelectedRoutesBounds(forPrint=false){
  const selected=routeItems.filter(item=>item.toggle.checked);
  const layers=[baseMarker,...selected.flatMap(item=>[item.line,item.marker])];
  const group=L.featureGroup(layers);
  const b=group.getBounds();
- if(b.isValid())map.fitBounds(b,{padding:[8,8],animate:false,maxZoom:17});
- else map.setView([BASE.lat,BASE.lon],13,{animate:false});
+ if(!b.isValid()){map.setView([BASE.lat,BASE.lon],13,{animate:false});return;}
+ if(forPrint){
+  const z=10, nw=map.project(b.getNorthWest(),z), se=map.project(b.getSouthEast(),z);
+  const ratio=Math.max(.08,Math.abs(se.x-nw.x)/Math.max(1,Math.abs(se.y-nw.y)));
+  const maxW=222,maxH=151;
+  let w=maxW,h=w/ratio;
+  if(h>maxH){h=maxH;w=h*ratio;}
+  const el=document.getElementById('map');
+  el.style.setProperty('--print-map-width',w.toFixed(2)+'mm');
+  el.style.setProperty('--print-map-height',h.toFixed(2)+'mm');
+ }
+ map.invalidateSize(true);
+ map.fitBounds(b,{padding:[3,3],animate:false,maxZoom:18});
 }
 async function printMap(){
  updateSelectedSummary();
@@ -124,9 +135,13 @@ async function printMap(){
  btn.disabled=false;btn.textContent='چاپ نقشه رنگی';
  window.print();
 }
+window.addEventListener('afterprint',()=>{
+ const el=document.getElementById('map');el.style.removeProperty('--print-map-width');el.style.removeProperty('--print-map-height');
+ map.invalidateSize(true);fitSelectedRoutesBounds(false);
+});
 window.addEventListener('beforeprint',()=>{
  map.invalidateSize(true);
- fitSelectedRoutesBounds();
- setTimeout(()=>{map.invalidateSize(true);fitSelectedRoutesBounds();},250);
+ fitSelectedRoutesBounds(true);
+ setTimeout(()=>{map.invalidateSize(true);fitSelectedRoutesBounds(true);},250);
 });
 </script></body></html>
