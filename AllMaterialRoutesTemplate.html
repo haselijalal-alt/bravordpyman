@@ -8,7 +8,7 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;font-family:Tahoma,Arial,sans-serif;color:#14243a;background:#eef3f8}
 #app{height:100%;display:grid;grid-template-rows:auto 1fr}
-.top{background:linear-gradient(120deg,#102d4d,#176b9b);color:white;padding:13px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 3px 14px #102d4d30}
+.top{background:linear-gradient(120deg,#102d4d,#176b9b);color:white;padding:13px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .brand{font-weight:700;font-size:17px}.sub{font-size:11px;opacity:.8;margin-top:5px}.pill{border:1px solid #ffffff55;border-radius:20px;padding:7px 12px;font-size:12px}
 .main{min-height:0;display:grid;grid-template-columns:235px 1fr;direction:rtl}
 .side{overflow:auto;background:white;padding:8px;border-left:1px solid #dce5ef}
@@ -18,48 +18,33 @@ html,body{height:100%;margin:0;font-family:Tahoma,Arial,sans-serif;color:#14243a
 .toggle{margin-right:auto;accent-color:#1477aa}#map{height:100%;min-height:360px}
 .status{font-size:10px;color:#52677d;padding:5px 2px}
 .signatures{display:none}
+.leaflet-popup-content{font-family:Tahoma,Arial,sans-serif;line-height:1.9;text-align:right}
+@media(max-width:720px){.main{grid-template-columns:1fr;grid-template-rows:minmax(180px,32%) 1fr}.side{grid-row:2;border-left:0;border-top:1px solid #dce5ef}.top{padding:10px 12px}.brand{font-size:14px}}
+@page{size:A4 landscape;margin:5mm}
 @media print{
- @page{size:A4 landscape;margin:5mm}
- html,body,#app{width:100%;height:auto;min-height:0;margin:0;background:#fff!important}
- #app{display:grid;grid-template-rows:13mm 160mm 22mm;gap:2mm}
- .top{height:13mm;padding:0 3mm;box-shadow:none;background:#123d60!important;color:#fff!important;border:0;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
- .brand{font-size:16px}.sub,.pill,#printBtn{display:none!important}
- .main{display:grid;grid-template-columns:63mm 1fr;direction:rtl;width:100%;height:160mm;min-height:160mm}
- .side{display:block!important;overflow:hidden!important;height:160mm;padding:2mm 3mm;border:1px solid #cbd5df;border-radius:2mm;background:#fff!important}
- .side h3{font-size:11px;margin:0 0 2mm}
+ html,body{width:287mm!important;height:200mm!important;margin:0!important;background:#fff!important}
+ #app{display:grid!important;grid-template-rows:13mm 160mm 22mm!important;gap:2mm!important;width:287mm!important;height:197mm!important}
+ .top{height:13mm!important;padding:0 3mm!important;background:#123d60!important;color:#fff!important;box-shadow:none!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+ .brand{font-size:16px!important}.sub,.pill,#printBtn{display:none!important}
+ .main{display:grid!important;grid-template-columns:63mm 1fr!important;direction:rtl!important;width:287mm!important;height:160mm!important;min-height:160mm!important}
+ .side{display:block!important;visibility:visible!important;overflow:hidden!important;height:160mm!important;padding:2mm 3mm!important;border:1px solid #cbd5df!important;background:#fff!important}
+ .side h3{font-size:11px!important;margin:0 0 2mm!important}
  .hint,.status,.toggle{display:none!important}
  .route{break-inside:avoid;border:0;border-bottom:1px solid #dce4ec;border-radius:0;padding:1.2mm 0;margin:0;gap:2mm}
  .swatch{width:3mm;height:3mm;border-radius:1mm;margin-top:1mm}
- .rname{font-size:9px;color:#182a3d!important}
- .meta{font-size:8px;color:#25384d!important;margin-top:.5mm}
- #map{width:100%;height:160mm;min-height:160mm}
+ .rname{font-size:9px!important;color:#182a3d!important}
+ .meta{font-size:8px!important;color:#25384d!important;margin-top:.5mm}
+ #map{display:block!important;visibility:visible!important;width:224mm!important;height:160mm!important;min-height:160mm!important;background:#e8f1f5!important}
+ .leaflet-container{background:#e8f1f5!important}
  .leaflet-control-zoom{display:none!important}
- .leaflet-tile,.leaflet-pane,.leaflet-overlay-pane,.leaflet-marker-pane,.leaflet-tooltip-pane{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;filter:none!important}
- .route-text{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
- .signatures{display:grid;grid-template-columns:repeat(3,1fr);gap:8mm;align-items:end;height:22mm;padding:1mm 5mm 0}
- .sig{border-top:1px solid #26384a;text-align:center;padding-top:2mm;font: bold 10px Tahoma;color:#17283b}
- *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
-}
-.leaflet-popup-content{font-family:Tahoma,Arial,sans-serif;line-height:1.9;text-align:right}
-.route-text-icon{background:transparent;border:0}
-.route-text{display:inline-block;white-space:nowrap;direction:rtl;font:700 9px Tahoma,Arial,sans-serif;line-height:1.2;color:var(--route-color);text-shadow:-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,1px 1px 0 #fff,0 0 3px #fff;transform-origin:center center;pointer-events:none}
-@media(max-width:720px){.main{grid-template-columns:1fr;grid-template-rows:minmax(180px,32%) 1fr}.side{grid-row:2;border-left:0;border-top:1px solid #dce5ef}.top{padding:10px 12px}.brand{font-size:14px}}
-@page{size:A4 landscape;margin:4mm}
-@media print{
- html,body,#app{width:100%;height:auto;min-height:0;margin:0;background:#fff}
- #app{display:block}
- .top{height:11mm;padding:0 2mm;box-shadow:none;background:#fff!important;color:#102d4d;border-bottom:1px solid #aab6c2;-webkit-print-color-adjust:exact;print-color-adjust:exact}
- .brand{font-size:14px}.sub,.pill,.side,#printBtn{display:none!important}
- .main{display:block;width:100%;height:185mm;min-height:185mm}
- #map{width:100%;height:185mm;min-height:185mm}
- .leaflet-control-zoom{display:none!important}
- .route-text{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;text-shadow:-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,1px 1px 0 #fff!important}
- .leaflet-tile{filter:none!important}
+ .leaflet-tile,.leaflet-pane,.leaflet-overlay-pane,.leaflet-marker-pane{visibility:visible!important;opacity:1!important;filter:none!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+ .signatures{display:grid!important;grid-template-columns:repeat(3,1fr);gap:8mm;align-items:end;height:22mm;padding:1mm 5mm 0}
+ .sig{border-top:1px solid #26384a;text-align:center;padding-top:2mm;font:bold 10px Tahoma;color:#17283b}
  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
 }
 </style></head>
 <body><div id="app">
-<header class="top"><div><div class="brand">صورت جلسه حمل مصالح</div><div class="sub">گروه توسعه‌دهندگان BIM | نمایش مسیرهای ثبت‌شده در اکسل</div></div><div style="display:flex;align-items:center;gap:8px"><button id="printBtn" type="button" onclick="window.print()" style="border:1px solid #ffffff88;background:#fff;color:#123b5a;border-radius:8px;padding:8px 12px;font: bold 12px Tahoma;cursor:pointer">چاپ / ذخیره PDF</button><div class="pill" id="count">در حال آماده‌سازی…</div></div></header>
+<header class="top"><div><div class="brand">صورت جلسه حمل مصالح</div><div class="sub">گروه توسعه‌دهندگان BIM | نمایش مسیرهای ثبت‌شده در اکسل</div></div><div style="display:flex;align-items:center;gap:8px"><button id="printBtn" type="button" onclick="printMap()" style="border:1px solid #ffffff88;background:#fff;color:#123b5a;border-radius:8px;padding:8px 12px;font: bold 12px Tahoma;cursor:pointer">چاپ / ذخیره PDF</button><div class="pill" id="count">در حال آماده‌سازی…</div></div></header>
 <div class="main"><aside class="side"><h3>راهنمای مسیرها</h3><div class="hint">هر رنگ نمایانگر یک نوع مصالح است. برای نمایش یا پنهان‌کردن مسیر، تیک کنار نام آن را تغییر دهید. محاسبه مسیرها به اینترنت نیاز دارد.</div><div id="legend"></div><div id="status" class="status">در حال دریافت مسیرها…</div></aside><div id="map"></div></div><footer class="signatures"><div class="sig">امضای پیمانکار</div><div class="sig">امضای مشاور</div><div class="sig">امضای کارفرما</div></footer></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script>
@@ -67,9 +52,9 @@ const BASE=__BASEPOINT__;
 const ROUTES=__ROUTES__;
 const MATERIAL_NAMES={2:'سیمان',3:'شن و ماسه',4:'سنگ لاشه و سنگ معدن',5:'آجر و سرامیک',6:'بلوک و قطعات پیش‌ساخته',7:'میلگرد',8:'کارهای فولادی سبک',9:'کارهای فولادی سنگین',10:'کابل و مفتول',11:'اساس و زیراساس',12:'آهک',13:'پوکه',14:'آسفالت',15:'حمل خاک و نخاله'};
 const colors=['#d7191c','#1565c0','#16833b','#7b1fa2','#ef6c00','#008c95','#c2185b','#5d4037','#3949ab','#558b2f','#00897b','#8e2430','#5e35b1','#9a7200'];
-const labelFractions=[0.16,0.84,0.34,0.66,0.48,0.24,0.76,0.42,0.58,0.10,0.90,0.29,0.71,0.53];
-const map=L.map('map',{preferCanvas:true}).setView([BASE.lat,BASE.lon],10);
-L.tileLayer("https://tile.openstreetmap.de/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap contributors"}).addTo(map);
+
+const map=L.map('map',{preferCanvas:false}).setView([BASE.lat,BASE.lon],10);
+const tiles=L.tileLayer("https://tile.openstreetmap.de/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap contributors"}).addTo(map);
 const allLayers=[],bounds=[[BASE.lat,BASE.lon]];
 L.marker([BASE.lat,BASE.lon]).addTo(map).bindPopup('<b>مبدأ مشترک پروژه</b>');
 const legend=document.getElementById('legend'),status=document.getElementById('status');
@@ -91,22 +76,10 @@ async function loadRoute(r,i){
   const rt=data.routes[0],km=rt.distance/1000,min=rt.duration/60;
   const line=L.geoJSON(rt.geometry,{style:{color,weight:5,opacity:.88}}).addTo(map);
   const marker=L.circleMarker([lat,lon],{radius:7,color:'#fff',weight:2,fillColor:color,fillOpacity:1}).addTo(map);
-  const coords=rt.geometry.coordinates;
-  const fraction=labelFractions[i%labelFractions.length];
-  const idx=Math.max(0,Math.min(coords.length-1,Math.floor((coords.length-1)*fraction)));
-  const labelPoint=coords[idx];
-  const prev=coords[Math.max(0,idx-1)],next=coords[Math.min(coords.length-1,idx+1)];
-  const p1=map.latLngToContainerPoint([prev[1],prev[0]]);
-  const p2=map.latLngToContainerPoint([next[1],next[0]]);
-  let angle=Math.atan2(p2.y-p1.y,p2.x-p1.x)*180/Math.PI;
-  if(angle>90)angle-=180;if(angle< -90)angle+=180;
-  const labelHtml='<span class="route-text" style="--route-color:'+color+';transform:rotate('+angle.toFixed(1)+'deg)">'+esc(r.name)+' · '+km.toFixed(1)+' km</span>';
-  const label=L.marker([labelPoint[1],labelPoint[0]],{interactive:false,keyboard:false,zIndexOffset:1000,
-   icon:L.divIcon({className:'route-text-icon',html:labelHtml,iconSize:[1,1],iconAnchor:[0,0]})}).addTo(map);
   const popup='<b>'+esc(r.name)+'</b><br>مسافت: '+km.toFixed(1)+' کیلومتر<br>زمان تقریبی: '+Math.round(min)+' دقیقه';
-  line.bindPopup(popup);marker.bindPopup(popup);label.bindPopup(popup);
+  line.bindPopup(popup);marker.bindPopup(popup);
   ui.meta.textContent=km.toFixed(1)+' کیلومتر';
-  ui.toggle.addEventListener('change',()=>{if(ui.toggle.checked){line.addTo(map);marker.addTo(map);label.addTo(map);}else{map.removeLayer(line);map.removeLayer(marker);map.removeLayer(label);}});
+  ui.toggle.addEventListener('change',()=>{if(ui.toggle.checked){line.addTo(map);marker.addTo(map);}else{map.removeLayer(line);map.removeLayer(marker);}});
   allLayers.push(line);
  }catch(e){ui.meta.textContent='مسیر دریافت نشد؛ اتصال اینترنت یا سرویس مسیریابی را بررسی کنید.';ui.toggle.disabled=true;}
 }
@@ -114,5 +87,16 @@ async function loadRoute(r,i){
  document.getElementById('count').textContent=ROUTES.length+' مسیر ثبت‌شده';
  status.textContent='مبدأ و مقصدهای دارای مختصات نمایش داده شدند. برای دیدن جزئیات روی مسیر یا نشانگر مقصد کلیک کنید.';
  if(bounds.length>1)map.fitBounds(bounds,{padding:[28,28]});})();
-window.addEventListener('beforeprint',()=>{map.invalidateSize();if(bounds.length>1)map.fitBounds(bounds,{padding:[18,18]});});
+async function printMap(){
+ const btn=document.getElementById('printBtn');btn.disabled=true;btn.textContent='آماده‌سازی نقشه…';
+ map.invalidateSize(true);if(bounds.length>1)map.fitBounds(bounds,{padding:[18,18]});
+ await new Promise(resolve=>{
+  let finished=false;const done=()=>{if(!finished){finished=true;resolve();}};
+  tiles.once('load',done);setTimeout(done,4500);
+ });
+ await new Promise(resolve=>setTimeout(resolve,900));
+ btn.disabled=false;btn.textContent='چاپ نقشه رنگی';
+ window.print();
+}
+window.addEventListener('beforeprint',()=>{map.invalidateSize(true);});
 </script></body></html>
