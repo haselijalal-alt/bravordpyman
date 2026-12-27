@@ -60,8 +60,8 @@ const colors=['#d7191c','#1565c0','#16833b','#7b1fa2','#ef6c00','#008c95','#c218
 
 const map=L.map('map',{preferCanvas:false}).setView([BASE.lat,BASE.lon],10);
 const tiles=L.tileLayer("https://tile.openstreetmap.de/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap contributors"}).addTo(map);
-const allLayers=[],bounds=[[BASE.lat,BASE.lon]];
-L.marker([BASE.lat,BASE.lon]).addTo(map).bindPopup('<b>مبدأ مشترک پروژه</b>');
+const routeItems=[];
+const baseMarker=L.marker([BASE.lat,BASE.lon]).addTo(map).bindPopup('<b>مبدأ مشترک پروژه</b>');
 const legend=document.getElementById('legend'),status=document.getElementById('status');
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function addCard(r,i,color){
@@ -73,7 +73,6 @@ async function loadRoute(r,i){
  const color=colors[i%colors.length];r.name=MATERIAL_NAMES[r.row]||('مصالح ردیف '+r.row);const ui=addCard(r,i,color);
  const [lat,lon]=r.point.split(',').map(Number);
  if(!Number.isFinite(lat)||!Number.isFinite(lon)){ui.meta.textContent='مختصات نامعتبر';ui.toggle.disabled=true;return;}
- bounds.push([lat,lon]);
  try{
   const url='https://router.project-osrm.org/route/v1/driving/'+BASE.lon+','+BASE.lat+';'+lon+','+lat+'?overview=full&geometries=geojson&steps=false';
   const response=await fetch(url);if(!response.ok)throw new Error('HTTP '+response.status);
@@ -85,7 +84,7 @@ async function loadRoute(r,i){
   line.bindPopup(popup);marker.bindPopup(popup);
   ui.meta.textContent=new Intl.NumberFormat('fa-IR',{maximumFractionDigits:1}).format(km)+' کیلومتر';
   ui.toggle.addEventListener('change',()=>{if(ui.toggle.checked){line.addTo(map);marker.addTo(map);ui.toggle.closest('.route').classList.remove('is-hidden');}else{map.removeLayer(line);map.removeLayer(marker);ui.toggle.closest('.route').classList.add('is-hidden');}updateSelectedSummary();});
-  allLayers.push(line);
+  routeItems.push({line,marker,geometryBounds:line.getBounds(),toggle:ui.toggle});
  }catch(e){ui.meta.textContent='مسیر دریافت نشد؛ اتصال اینترنت یا سرویس مسیریابی را بررسی کنید.';ui.toggle.disabled=true;}
 }
 function updateSelectedSummary(){
@@ -96,12 +95,20 @@ function updateSelectedSummary(){
  document.getElementById('count').textContent=ROUTES.length+' مسیر ثبت‌شده';
  updateSelectedSummary();
  status.textContent='مبدأ و مقصدهای دارای مختصات نمایش داده شدند. برای دیدن جزئیات روی مسیر یا نشانگر مقصد کلیک کنید.';
- if(bounds.length>1)map.fitBounds(bounds,{padding:[28,28]});})();
+ fitSelectedRoutesBounds();})();
+function fitSelectedRoutesBounds(){
+ const selected=routeItems.filter(item=>item.toggle.checked);
+ const layers=[baseMarker,...selected.flatMap(item=>[item.line,item.marker])];
+ const group=L.featureGroup(layers);
+ const b=group.getBounds();
+ if(b.isValid())map.fitBounds(b,{padding:[8,8],animate:false,maxZoom:17});
+ else map.setView([BASE.lat,BASE.lon],13,{animate:false});
+}
 async function printMap(){
  updateSelectedSummary();
  const btn=document.getElementById('printBtn');btn.disabled=true;btn.textContent='آماده‌سازی نقشه…';
  map.invalidateSize(true);
- if(bounds.length>1)map.fitBounds(bounds,{padding:[22,22]});
+ fitSelectedRoutesBounds();
  await new Promise(resolve=>setTimeout(resolve,1800));
  const imgs=[...document.querySelectorAll('#map img.leaflet-tile')];
  await Promise.all(imgs.map(img=>img.complete?Promise.resolve():new Promise(resolve=>{
@@ -113,7 +120,7 @@ async function printMap(){
 }
 window.addEventListener('beforeprint',()=>{
  map.invalidateSize(true);
- if(bounds.length>1)map.fitBounds(bounds,{padding:[22,22]});
- setTimeout(()=>map.invalidateSize(true),250);
+ fitSelectedRoutesBounds();
+ setTimeout(()=>{map.invalidateSize(true);fitSelectedRoutesBounds();},250);
 });
 </script></body></html>
