@@ -238,16 +238,13 @@ button:hover
 .bim-brand{display:flex;align-items:center;gap:10px;padding:4px 2px 12px;border-bottom:1px solid var(--bim-line);margin-bottom:12px}
 .bim-mark{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,var(--bim-navy),var(--bim-blue));color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px}
 .bim-brand strong{display:block;color:var(--bim-navy);font-size:13px}.bim-brand small{display:block;color:#718096;font-size:10px;margin-top:3px;letter-spacing:.4px}
-.bim-search{margin:10px 0 12px}.bim-search label{display:block;font-size:11px;font-weight:700;color:#526579;margin-bottom:6px}
-.bim-search-row{display:flex;gap:6px}.bim-search input{min-width:0;flex:1;height:38px;border:1px solid #d5e0eb;border-radius:9px;padding:0 10px;font:12px Tahoma;outline:none;direction:rtl;background:#fff;color:#203247}
-.bim-search input:focus{border-color:var(--bim-cyan);box-shadow:0 0 0 3px rgba(25,167,199,.12)}
 .bim-btn,button{border:0;border-radius:9px!important;background:linear-gradient(135deg,var(--bim-blue),var(--bim-cyan))!important;color:#fff!important;padding:9px 13px!important;font:700 11px Tahoma!important;cursor:pointer;transition:transform .15s,filter .15s}
 .bim-btn:hover,button:hover{filter:brightness(1.06);transform:translateY(-1px)}
 .bim-results{display:none;max-height:180px;overflow:auto;border:1px solid var(--bim-line);border-radius:9px;margin-top:6px;background:#fff}
 .bim-result{padding:9px 10px;border-bottom:1px solid #edf1f5;font:11px/1.7 Tahoma;cursor:pointer;color:#34495e}.bim-result:hover{background:#edf7fb}
 .bim-status{font:10px Tahoma;color:#718096;min-height:16px;margin-top:5px}
 .bim-footer{font:9px Tahoma;color:#8a99a9;text-align:center;border-top:1px solid #edf1f5;margin-top:10px;padding-top:8px}
-@media(max-width:640px){#panel,.bim-panel{top:8px!important;right:8px!important;left:8px!important;width:auto!important;max-width:none!important;padding:11px!important}.bim-results{max-height:135px}}
+@media(max-width:640px){#panel,.bim-panel{top:8px!important;right:8px!important;left:8px!important;width:auto!important;max-width:none!important;padding:11px!important}}
 
 </style>
 
@@ -271,7 +268,6 @@ button:hover
 <div id="panel">
 
     <div class="bim-brand"><div class="bim-mark">BIM</div><div><strong>&#1711;&#1585;&#1608;&#1607; &#1578;&#1608;&#1587;&#1593;&#1607;&#8204;&#1583;&#1607;&#1606;&#1583;&#1711;&#1575;&#1606; BIM</strong><small>SMART ROUTE & LOCATION</small></div></div>
-<div class="bim-search"><label for="bimPlaceSearch">&#1580;&#1587;&#1578;&#8204;&#1608;&#1580;&#1608;&#1740; &#1588;&#1607;&#1585;&#1548; &#1582;&#1740;&#1575;&#1576;&#1575;&#1606; &#1740;&#1575; &#1606;&#1588;&#1575;&#1606;&#1740;</label><div class="bim-search-row"><input id="bimPlaceSearch" type="search" placeholder="&#1605;&#1579;&#1604;&#1575;&#1611; &#1578;&#1607;&#1585;&#1575;&#1606;&#1548; &#1582;&#1740;&#1575;&#1576;&#1575;&#1606; &#1608;&#1604;&#1740;&#1593;&#1589;&#1585;" autocomplete="off"><button class="bim-btn" type="button" onclick="SearchMapPlace()">&#1580;&#1587;&#1578;&#8204;&#1608;&#1580;&#1608;</button></div><div id="bimSearchResults" class="bim-results"></div><div id="bimSearchStatus" class="bim-status">&#1606;&#1575;&#1605; &#1605;&#1705;&#1575;&#1606; &#1585;&#1575; &#1608;&#1575;&#1585;&#1583; &#1705;&#1606;&#1740;&#1583; &#1608; &#1580;&#1587;&#1578;&#8204;&#1608;&#1580;&#1608; &#1585;&#1575; &#1576;&#1586;&#1606;&#1740;&#1583;.</div></div>
 <div id="materialName" class="materialName">
     </div>
 
