@@ -18,6 +18,7 @@
 <script>
 const BASE=__BASEPOINT__;
 const ROUTES=__ROUTES__;
+const MATERIAL_NAMES={2:'سیمان',3:'شن و ماسه',4:'سنگ لاشه و سنگ معدن',5:'آجر و سرامیک',6:'بلوک و قطعات پیش‌ساخته',7:'میلگرد',8:'کارهای فولادی سبک',9:'کارهای فولادی سنگین',10:'کابل و مفتول',11:'اساس و زیراساس',12:'آهک',13:'پوکه',14:'آسفالت',15:'حمل خاک و نخاله'};
 const colors=['#e53935','#1565c0','#2e7d32','#8e24aa','#ef6c00','#00838f','#ad1457','#5d4037','#3949ab','#7cb342','#6d4c41','#00acc1','#c0a000','#546e7a'];
 const map=L.map('map',{preferCanvas:true}).setView([BASE.lat,BASE.lon],10);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
@@ -31,7 +32,7 @@ function addCard(r,i,color){
  legend.appendChild(el);return {meta:el.querySelector('#meta'+i),toggle:el.querySelector('input')};
 }
 async function loadRoute(r,i){
- const color=colors[i%colors.length],ui=addCard(r,i,color);
+ const color=colors[i%colors.length];r.name=MATERIAL_NAMES[r.row]||('مصالح ردیف '+r.row);const ui=addCard(r,i,color);
  const [lat,lon]=r.point.split(',').map(Number);
  if(!Number.isFinite(lat)||!Number.isFinite(lon)){ui.meta.textContent='مختصات نامعتبر';ui.toggle.disabled=true;return;}
  bounds.push([lat,lon]);
