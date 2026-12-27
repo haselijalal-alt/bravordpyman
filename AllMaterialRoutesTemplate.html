@@ -62,6 +62,7 @@ html,body{height:100%;margin:0;font-family:Tahoma,Arial,sans-serif;color:#14243a
  .main{display:grid!important;grid-template-columns:65mm 1fr!important;direction:rtl!important;width:287mm!important;height:151mm!important;min-height:151mm!important;overflow:hidden!important}
  .side{display:block!important;visibility:visible!important;overflow:hidden!important;height:151mm!important;padding:2mm 3mm!important;border:0.3mm solid #cbd5df!important;background:#fff!important}
  .side h3,.hint,.status,.toggle{display:none!important}
+ .workflow,.alternative-panel,.legend-heading{display:none!important}
  .route{break-inside:avoid;border:0;border-bottom:.2mm solid #dce4ec;border-radius:0;padding:1.35mm 0!important;margin:0!important;gap:2mm}
  .route.is-hidden{display:none!important}
  .swatch{width:3.2mm!important;height:3.2mm!important;border-radius:1mm;margin-top:1mm}
@@ -164,7 +165,7 @@ function rebuildAllRoutes(){
  status.textContent='مسیرها در حال محاسبه مجدد هستند…';updateOriginValue();renderTargetManager();
  (async()=>{let next=0,finished=0;const worker=async()=>{while(true){const i=next++;if(i>=ROUTES.length)return;await loadRoute(ROUTES[i],i);finished++;status.textContent='محاسبه مسیرها: '+finished+' از '+ROUTES.length;}};await Promise.all(Array.from({length:Math.min(4,ROUTES.length)},()=>worker()));updateSelectedSummary();status.textContent='به‌روزرسانی مسیرها کامل شد.';fitSelectedRoutesBounds();})();
 }
-async function loadAlternativeRoutes(item){
+async async function loadAlternativeRoutes(item){
  const panel=document.getElementById('alternativePanel'),choices=document.getElementById('alternativeChoices');
  panel.style.display='block';choices.textContent='در حال دریافت مسیرهای جایگزین…';
  const point=parsePoint(item.route.point);if(!point){choices.textContent='مختصات مقصد نامعتبر است.';return;}
