@@ -31,6 +31,17 @@ function addCard(r,i,color){
  el.innerHTML='<span class="swatch" style="background:'+color+'"></span><div style="flex:1"><div class="rname">'+esc(r.name)+'</div><div class="meta" id="meta'+i+'">در حال محاسبه مسیر…</div></div><input class="toggle" type="checkbox" checked aria-label="نمایش مسیر">';
  legend.appendChild(el);return {meta:el.querySelector('#meta'+i),toggle:el.querySelector('input')};
 }
+function routeBearing(from,to){
+ const rad=Math.PI/180,lat1=from[1]*rad,lat2=to[1]*rad,dLon=(to[0]-from[0])*rad;
+ const y=Math.sin(dLon)*Math.cos(lat2);
+ const x=Math.cos(lat1)*Math.sin(lat2)-Math.sin(lat1)*Math.cos(lat2)*Math.cos(dLon);
+ return (Math.atan2(y,x)*180/Math.PI+360)%360;
+}
+function makeArrow(position,bearing,color){
+ return L.marker(position,{interactive:false,keyboard:false,zIndexOffset:700,
+  icon:L.divIcon({className:'route-direction-icon',iconSize:[28,28],iconAnchor:[14,14],
+   html:'<div style="width:28px;height:28px;border-radius:50%;background:#fff;border:2px solid '+color+';box-shadow:0 1px 5px #0005;display:flex;align-items:center;justify-content:center;color:'+color+';font:bold 23px Arial;transform:rotate('+bearing+'deg);line-height:24px">↑</div>'})});
+}
 async function loadRoute(r,i){
  const color=colors[i%colors.length];r.name=MATERIAL_NAMES[r.row]||('مصالح ردیف '+r.row);const ui=addCard(r,i,color);
  const [lat,lon]=r.point.split(',').map(Number);
@@ -43,10 +54,21 @@ async function loadRoute(r,i){
   const rt=data.routes[0],km=rt.distance/1000,min=rt.duration/60;
   const line=L.geoJSON(rt.geometry,{style:{color,weight:5,opacity:.88}}).addTo(map);
   const marker=L.circleMarker([lat,lon],{radius:7,color:'#fff',weight:2,fillColor:color,fillOpacity:1}).addTo(map);
+  const coords=rt.geometry.coordinates;
+  const mid=coords[Math.floor(coords.length/2)];
+  const label=L.marker([mid[1],mid[0]],{interactive:true,zIndexOffset:900,
+   icon:L.divIcon({className:'',iconSize:null,iconAnchor:[0,14],
+    html:'<div style="white-space:nowrap;background:#fff;border:2px solid '+color+';border-radius:8px;padding:5px 9px;box-shadow:0 2px 8px #0004;color:#14243a;font: bold 12px Tahoma;direction:rtl">'+esc(r.name)+' '+km.toFixed(1)+'km</div>'})}).addTo(map);
+  const arrows=[];
+  [0.25,0.5,0.75].forEach(function(f){
+   const idx=Math.max(1,Math.min(coords.length-1,Math.floor((coords.length-1)*f)));
+   const here=coords[idx],towardProject=coords[idx-1];
+   arrows.push(makeArrow([here[1],here[0]],routeBearing(here,towardProject),color).addTo(map));
+  });
   const popup='<b>'+esc(r.name)+'</b><br>مسافت: '+km.toFixed(1)+' کیلومتر<br>زمان تقریبی: '+Math.round(min)+' دقیقه';
-  line.bindPopup(popup);marker.bindPopup(popup);
+  line.bindPopup(popup);marker.bindPopup(popup);label.bindPopup(popup);
   ui.meta.textContent=km.toFixed(1)+' کیلومتر | '+Math.round(min)+' دقیقه';
-  ui.toggle.addEventListener('change',()=>{if(ui.toggle.checked){line.addTo(map);marker.addTo(map)}else{map.removeLayer(line);map.removeLayer(marker)}});
+  ui.toggle.addEventListener('change',()=>{if(ui.toggle.checked){line.addTo(map);marker.addTo(map);label.addTo(map);arrows.forEach(x=>x.addTo(map));}else{map.removeLayer(line);map.removeLayer(marker);map.removeLayer(label);arrows.forEach(x=>map.removeLayer(x));}});
   allLayers.push(line);
  }catch(e){ui.meta.textContent='مسیر دریافت نشد؛ اتصال اینترنت یا سرویس مسیریابی را بررسی کنید.';ui.toggle.disabled=true;}
 }
