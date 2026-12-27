@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>نقشه جامع مسیر حمل مصالح | BIM</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0;font-family:Tahoma,Arial,sans-serif;color:#14243a;background:#eef3f8}
+#app{height:100%;display:grid;grid-template-rows:auto 1fr}.top{background:linear-gradient(120deg,#102d4d,#176b9b);color:white;padding:13px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 3px 14px #102d4d30}
+.brand{font-weight:700;font-size:17px}.sub{font-size:11px;opacity:.8;margin-top:5px}.pill{border:1px solid #ffffff55;border-radius:20px;padding:7px 12px;font-size:12px}
+.main{min-height:0;display:grid;grid-template-columns:310px 1fr;direction:rtl}.side{overflow:auto;background:white;padding:14px;border-left:1px solid #dce5ef}.side h3{margin:2px 0 12px;font-size:14px}.hint{font-size:11px;color:#63758a;line-height:1.9;margin-bottom:12px}.route{border:1px solid #e1e8f0;border-radius:10px;padding:10px;margin:8px 0;display:flex;gap:9px;align-items:flex-start}.swatch{width:13px;height:13px;border-radius:4px;flex:none;margin-top:3px}.rname{font-size:12px;font-weight:bold}.meta{font-size:10px;color:#63758a;margin-top:5px;line-height:1.8}.toggle{margin-right:auto;accent-color:#1477aa}#map{height:100%;min-height:360px}.status{font-size:11px;color:#52677d;padding:8px 2px}.leaflet-popup-content{font-family:Tahoma,Arial,sans-serif;line-height:1.9;text-align:right}
+@media(max-width:720px){.main{grid-template-columns:1fr;grid-template-rows:minmax(180px,32%) 1fr}.side{grid-row:2;border-left:0;border-top:1px solid #dce5ef}.top{padding:10px 12px}.brand{font-size:14px}}
+</style></head>
+<body><div id="app">
+<header class="top"><div><div class="brand">گروه توسعه‌دهندگان BIM | نقشه جامع حمل مصالح</div><div class="sub">نمایش هم‌زمان مسیرهای ثبت‌شده در اکسل</div></div><div class="pill" id="count">در حال آماده‌سازی…</div></header>
+<div class="main"><aside class="side"><h3>راهنمای مسیرها</h3><div class="hint">هر رنگ نمایانگر یک نوع مصالح است. برای نمایش یا پنهان‌کردن مسیر، تیک کنار نام آن را تغییر دهید. محاسبه مسیرها به اینترنت نیاز دارد.</div><div id="legend"></div><div id="status" class="status">در حال دریافت مسیرها…</div></aside><div id="map"></div></div></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const BASE=__BASEPOINT__;
+const ROUTES=__ROUTES__;
+const colors=['#e53935','#1565c0','#2e7d32','#8e24aa','#ef6c00','#00838f','#ad1457','#5d4037','#3949ab','#7cb342','#6d4c41','#00acc1','#c0a000','#546e7a'];
+const map=L.map('map',{preferCanvas:true}).setView([BASE.lat,BASE.lon],10);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+const allLayers=[],bounds=[[BASE.lat,BASE.lon]];
+L.marker([BASE.lat,BASE.lon]).addTo(map).bindPopup('<b>مبدأ مشترک پروژه</b>');
+const legend=document.getElementById('legend'),status=document.getElementById('status');
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function addCard(r,i,color){
+ const el=document.createElement('div');el.className='route';
+ el.innerHTML='<span class="swatch" style="background:'+color+'"></span><div style="flex:1"><div class="rname">'+esc(r.name)+'</div><div class="meta" id="meta'+i+'">در حال محاسبه مسیر…</div></div><input class="toggle" type="checkbox" checked aria-label="نمایش مسیر">';
+ legend.appendChild(el);return {meta:el.querySelector('#meta'+i),toggle:el.querySelector('input')};
+}
+async function loadRoute(r,i){
+ const color=colors[i%colors.length],ui=addCard(r,i,color);
+ const [lat,lon]=r.point.split(',').map(Number);
+ if(!Number.isFinite(lat)||!Number.isFinite(lon)){ui.meta.textContent='مختصات نامعتبر';ui.toggle.disabled=true;return;}
+ bounds.push([lat,lon]);
+ try{
+  const url='https://router.project-osrm.org/route/v1/driving/'+BASE.lon+','+BASE.lat+';'+lon+','+lat+'?overview=full&geometries=geojson&steps=false';
+  const response=await fetch(url);if(!response.ok)throw new Error('HTTP '+response.status);
+  const data=await response.json();if(data.code!=='Ok'||!data.routes?.length)throw new Error('مسیر پیدا نشد');
+  const rt=data.routes[0],km=rt.distance/1000,min=rt.duration/60;
+  const line=L.geoJSON(rt.geometry,{style:{color,weight:5,opacity:.88}}).addTo(map);
+  const marker=L.circleMarker([lat,lon],{radius:7,color:'#fff',weight:2,fillColor:color,fillOpacity:1}).addTo(map);
+  const popup='<b>'+esc(r.name)+'</b><br>مسافت: '+km.toFixed(1)+' کیلومتر<br>زمان تقریبی: '+Math.round(min)+' دقیقه';
+  line.bindPopup(popup);marker.bindPopup(popup);
+  ui.meta.textContent=km.toFixed(1)+' کیلومتر | '+Math.round(min)+' دقیقه';
+  ui.toggle.addEventListener('change',()=>{if(ui.toggle.checked){line.addTo(map);marker.addTo(map)}else{map.removeLayer(line);map.removeLayer(marker)}});
+  allLayers.push(line);
+ }catch(e){ui.meta.textContent='مسیر دریافت نشد؛ اتصال اینترنت یا سرویس مسیریابی را بررسی کنید.';ui.toggle.disabled=true;}
+}
+(async()=>{let good=0;for(let i=0;i<ROUTES.length;i++){await loadRoute(ROUTES[i],i);good++;}
+ document.getElementById('count').textContent=ROUTES.length+' مسیر ثبت‌شده';
+ status.textContent='مبدأ و مقصدهای دارای مختصات نمایش داده شدند. برای دیدن جزئیات روی مسیر یا نشانگر مقصد کلیک کنید.';
+ if(bounds.length>1)map.fitBounds(bounds,{padding:[28,28]});})();
+</script></body></html>
