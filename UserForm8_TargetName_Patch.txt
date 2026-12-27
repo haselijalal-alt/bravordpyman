@@ -1,0 +1,26 @@
+' در روال ReadTarget در UserForm8، متغیرها را این‌گونه تعریف کن:
+Dim fso As Object
+Dim TS As Object
+Dim s As String
+Dim targetName As String
+
+' بعد از خواندن خط اول فایل target.txt، خط دوم را هم بخوان:
+If Not TS.AtEndOfStream Then
+    s = Trim$(TS.ReadLine)
+End If
+If Not TS.AtEndOfStream Then
+    targetName = Trim$(TS.ReadLine)
+End If
+TS.Close
+
+' بخش ذخیره در شیت را با این بخش جایگزین کن:
+If s = "" Then
+    MsgBox "مختصات تارگت خالی است.", vbExclamation
+    Exit Sub
+End If
+
+WS_FRM().Cells(targetRow, "B").Value = s
+WS_FRM().Cells(targetRow, "D").Value = targetName
+
+' ستون B همچنان مختصات و ستون D نام تارگت است.
+' ستون C (مسافت مسیر) بدون تغییر باقی می‌ماند.
