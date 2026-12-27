@@ -22,24 +22,24 @@ html,body{height:100%;margin:0;font-family:Tahoma,Arial,sans-serif;color:#14243a
 @media(max-width:720px){.main{grid-template-columns:1fr;grid-template-rows:minmax(180px,32%) 1fr}.side{grid-row:2;border-left:0;border-top:1px solid #dce5ef}.top{padding:10px 12px}.brand{font-size:14px}}
 @page{size:A4 landscape;margin:5mm}
 @media print{
- html,body{width:287mm!important;height:200mm!important;margin:0!important;background:#fff!important}
- #app{display:grid!important;grid-template-rows:13mm 160mm 22mm!important;gap:2mm!important;width:287mm!important;height:197mm!important}
- .top{height:13mm!important;padding:0 3mm!important;background:#123d60!important;color:#fff!important;box-shadow:none!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
- .brand{font-size:16px!important}.sub,.pill,#printBtn{display:none!important}
- .main{display:grid!important;grid-template-columns:63mm 1fr!important;direction:rtl!important;width:287mm!important;height:160mm!important;min-height:160mm!important}
- .side{display:block!important;visibility:visible!important;overflow:hidden!important;height:160mm!important;padding:2mm 3mm!important;border:1px solid #cbd5df!important;background:#fff!important}
- .side h3{font-size:11px!important;margin:0 0 2mm!important}
- .hint,.status,.toggle{display:none!important}
- .route{break-inside:avoid;border:0;border-bottom:1px solid #dce4ec;border-radius:0;padding:1.2mm 0;margin:0;gap:2mm}
- .swatch{width:3mm;height:3mm;border-radius:1mm;margin-top:1mm}
+ html,body{width:287mm!important;height:200mm!important;margin:0!important;padding:0!important;background:#fff!important;overflow:hidden!important}
+ #app{display:grid!important;grid-template-rows:166mm 23mm!important;gap:1mm!important;width:287mm!important;height:190mm!important;margin:0!important;padding:0!important}
+ .top{display:none!important}
+ .main{display:grid!important;grid-template-columns:65mm 1fr!important;direction:rtl!important;width:287mm!important;height:166mm!important;min-height:166mm!important;overflow:hidden!important}
+ .side{display:block!important;visibility:visible!important;overflow:hidden!important;height:166mm!important;padding:2mm 3mm!important;border:0.3mm solid #cbd5df!important;background:#fff!important}
+ .side h3,.hint,.status,.toggle{display:none!important}
+ .route{break-inside:avoid;border:0;border-bottom:.2mm solid #dce4ec;border-radius:0;padding:1.35mm 0!important;margin:0!important;gap:2mm}
+ .swatch{width:3.2mm!important;height:3.2mm!important;border-radius:1mm;margin-top:1mm}
  .rname{font-size:9px!important;color:#182a3d!important}
- .meta{font-size:8px!important;color:#25384d!important;margin-top:.5mm}
- #map{display:block!important;visibility:visible!important;width:224mm!important;height:160mm!important;min-height:160mm!important;background:#e8f1f5!important}
+ .meta{font-size:8px!important;color:#25384d!important;margin-top:.4mm}
+ #map{display:block!important;visibility:visible!important;width:222mm!important;height:166mm!important;min-height:166mm!important;background:#e8f1f5!important;overflow:hidden!important}
  .leaflet-container{background:#e8f1f5!important}
- .leaflet-control-zoom{display:none!important}
- .leaflet-tile,.leaflet-pane,.leaflet-overlay-pane,.leaflet-marker-pane{visibility:visible!important;opacity:1!important;filter:none!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
- .signatures{display:grid!important;grid-template-columns:repeat(3,1fr);gap:8mm;align-items:end;height:22mm;padding:1mm 5mm 0}
- .sig{border-top:1px solid #26384a;text-align:center;padding-top:2mm;font:bold 10px Tahoma;color:#17283b}
+ .leaflet-control-container{display:none!important}
+ .leaflet-pane,.leaflet-tile-pane,.leaflet-overlay-pane,.leaflet-marker-pane{visibility:visible!important;opacity:1!important;display:block!important}
+ .leaflet-tile{visibility:visible!important;opacity:1!important;filter:none!important;max-width:none!important}
+ .leaflet-overlay-pane svg path{opacity:1!important}
+ .signatures{display:grid!important;grid-template-columns:repeat(3,1fr);gap:10mm;align-items:end;height:23mm!important;padding:1mm 8mm 0!important}
+ .sig{border-top:.3mm solid #26384a;text-align:center;padding-top:2mm;font:bold 10px Tahoma;color:#17283b}
  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
 }
 </style></head>
@@ -89,14 +89,20 @@ async function loadRoute(r,i){
  if(bounds.length>1)map.fitBounds(bounds,{padding:[28,28]});})();
 async function printMap(){
  const btn=document.getElementById('printBtn');btn.disabled=true;btn.textContent='آماده‌سازی نقشه…';
- map.invalidateSize(true);if(bounds.length>1)map.fitBounds(bounds,{padding:[18,18]});
- await new Promise(resolve=>{
-  let finished=false;const done=()=>{if(!finished){finished=true;resolve();}};
-  tiles.once('load',done);setTimeout(done,4500);
- });
- await new Promise(resolve=>setTimeout(resolve,900));
+ map.invalidateSize(true);
+ if(bounds.length>1)map.fitBounds(bounds,{padding:[22,22]});
+ await new Promise(resolve=>setTimeout(resolve,1800));
+ const imgs=[...document.querySelectorAll('#map img.leaflet-tile')];
+ await Promise.all(imgs.map(img=>img.complete?Promise.resolve():new Promise(resolve=>{
+  img.addEventListener('load',resolve,{once:true});img.addEventListener('error',resolve,{once:true});setTimeout(resolve,3500);
+ })));
+ await new Promise(resolve=>setTimeout(resolve,500));
  btn.disabled=false;btn.textContent='چاپ نقشه رنگی';
  window.print();
 }
-window.addEventListener('beforeprint',()=>{map.invalidateSize(true);});
+window.addEventListener('beforeprint',()=>{
+ map.invalidateSize(true);
+ if(bounds.length>1)map.fitBounds(bounds,{padding:[22,22]});
+ setTimeout(()=>map.invalidateSize(true),250);
+});
 </script></body></html>
