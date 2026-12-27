@@ -81,7 +81,7 @@ async function loadRoute(r,i){
   const rt=data.routes[0],km=rt.distance/1000,min=rt.duration/60;
   const line=L.geoJSON(rt.geometry,{style:{color,weight:5,opacity:.88}}).addTo(map);
   const marker=L.circleMarker([lat,lon],{radius:7,color:'#fff',weight:2,fillColor:color,fillOpacity:1}).addTo(map);
-  const targetLabel=r.targetName?L.marker([lat,lon],{icon:L.divIcon({className:'target-label-icon',html:'<span style="color:'+color+'">'+esc(r.targetName)+'</span>',iconSize:[0,0],iconAnchor:[0,0]}),interactive:false,zIndexOffset:1000}).addTo(map):null;
+  const targetLabel=r.targetName?L.marker([lat,lon],{icon:L.divIcon({className:'target-label-icon',html:'<span style="color:'+color+'">'+esc(r.targetName)+'</span>',iconSize:[240,32],iconAnchor:[-9,16]}),interactive:false,zIndexOffset:1000}).addTo(map):null;
   const popup='<b>'+esc(r.name)+'</b><br>مسافت: '+km.toFixed(1)+' کیلومتر<br>زمان تقریبی: '+Math.round(min)+' دقیقه';
   line.bindPopup(popup);marker.bindPopup(popup);
   ui.meta.textContent=new Intl.NumberFormat('fa-IR',{maximumFractionDigits:1}).format(km)+' کیلومتر';
