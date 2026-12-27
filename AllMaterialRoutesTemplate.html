@@ -165,7 +165,7 @@ function rebuildAllRoutes(){
  status.textContent='مسیرها در حال محاسبه مجدد هستند…';updateOriginValue();renderTargetManager();
  (async()=>{let next=0,finished=0;const worker=async()=>{while(true){const i=next++;if(i>=ROUTES.length)return;await loadRoute(ROUTES[i],i);finished++;status.textContent='محاسبه مسیرها: '+finished+' از '+ROUTES.length;}};await Promise.all(Array.from({length:Math.min(4,ROUTES.length)},()=>worker()));updateSelectedSummary();status.textContent='به‌روزرسانی مسیرها کامل شد.';fitSelectedRoutesBounds();})();
 }
-async async function loadAlternativeRoutes(item){
+async function loadAlternativeRoutes(item){
  const panel=document.getElementById('alternativePanel'),choices=document.getElementById('alternativeChoices');
  panel.style.display='block';choices.textContent='در حال دریافت مسیرهای جایگزین…';
  const point=parsePoint(item.route.point);if(!point){choices.textContent='مختصات مقصد نامعتبر است.';return;}
