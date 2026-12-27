@@ -59,7 +59,7 @@ function confirmAndSave(){
  var name=document.getElementById("targetName").value.trim();
  if(!name){document.getElementById("status").textContent="لطفاً نام تارگت را وارد کنید.";document.getElementById("targetName").focus();return;}
  if(confirm("نقطه «"+name+"» به‌عنوان تارگت ذخیره شود؟")){
-  var text=selectedPoint.lat.toFixed(6)+","+selectedPoint.lon.toFixed(6)+"\\n"+name;
+  var text=selectedPoint.lat.toFixed(6)+","+selectedPoint.lon.toFixed(6)+"\n"+name;
   var blob=new Blob([text],{type:"text/plain"});
   var url=URL.createObjectURL(blob),a=document.createElement("a");
   a.href=url;a.download="target.txt";
