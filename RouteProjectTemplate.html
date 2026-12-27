@@ -1617,24 +1617,6 @@ function RestoreRoutes()
 ==================================================*/
 
 
-var bimSearchMarker=null;
-function SearchMapPlace(){
- var input=document.getElementById("bimPlaceSearch"),q=input?input.value.trim():"";
- var status=document.getElementById("bimSearchStatus"),box=document.getElementById("bimSearchResults");
- if(!q){status.textContent="ابتدا نام مکان یا نشانی را وارد کنید.";return;}
- status.textContent="در حال جست‌وجوی مکان...";box.innerHTML="";box.style.display="none";
- fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=fa&q="+encodeURIComponent(q),{headers:{"Accept":"application/json"}})
- .then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();})
- .then(function(items){if(!items||!items.length){status.textContent="مکانی پیدا نشد؛ عبارت دیگری امتحان کنید.";return;}
-  items.forEach(function(item){var row=document.createElement("div");row.className="bim-result";row.textContent=item.display_name;
-   row.onclick=function(){var lat=Number(item.lat),lon=Number(item.lon);if(!isFinite(lat)||!isFinite(lon))return;
-    if(typeof map!=="undefined"&&map){map.setView([lat,lon],16);if(bimSearchMarker)map.removeLayer(bimSearchMarker);bimSearchMarker=L.marker([lat,lon]).addTo(map).bindPopup(item.display_name).openPopup();}
-    status.textContent="مکان روی نقشه نمایش داده شد.";box.style.display="none";};box.appendChild(row);});
-  box.style.display="block";status.textContent=items.length+" نتیجه پیدا شد؛ یک مورد را انتخاب کنید.";})
- .catch(function(err){console.error(err);status.textContent="جست‌وجو انجام نشد؛ اتصال اینترنت را بررسی کنید.";});
-}
-document.addEventListener("keydown",function(e){if(e.target&&e.target.id==="bimPlaceSearch"&&e.key==="Enter"){e.preventDefault();SearchMapPlace();}});
-
 window.onload =
 
 function()
