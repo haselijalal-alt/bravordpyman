@@ -14,7 +14,7 @@ html,body{height:100%;margin:0;font-family:Tahoma,Arial,sans-serif;color:#14243a
 .side{overflow:auto;background:white;padding:8px;border-left:1px solid #dce5ef}
 .side h3{margin:2px 0 7px;font-size:13px}.hint{font-size:10px;color:#63758a;line-height:1.6;margin-bottom:7px}
 .route{border:1px solid #e1e8f0;border-radius:7px;padding:6px;margin:4px 0;display:flex;gap:6px;align-items:flex-start}
-.swatch{width:10px;height:10px;border-radius:3px;flex:none;margin-top:3px}.rname{font-size:11px;font-weight:bold}.meta{font-size:9px;color:#63758a;margin-top:3px;line-height:1.5}
+.swatch{width:10px;height:10px;border-radius:3px;flex:none;margin-top:3px}.rname{font-size:15px;font-weight:800;line-height:1.65;color:#14243a}.meta{font-size:13px;font-weight:800;color:#1769aa;margin-top:0;line-height:1.6;white-space:nowrap}.route-info{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .toggle{margin-right:auto;accent-color:#1477aa}#map{height:100%;min-height:360px}
 .status{font-size:10px;color:#52677d;padding:5px 2px}
 .signatures{display:none}
@@ -30,8 +30,9 @@ html,body{height:100%;margin:0;font-family:Tahoma,Arial,sans-serif;color:#14243a
  .side h3,.hint,.status,.toggle{display:none!important}
  .route{break-inside:avoid;border:0;border-bottom:.2mm solid #dce4ec;border-radius:0;padding:1.35mm 0!important;margin:0!important;gap:2mm}
  .swatch{width:3.2mm!important;height:3.2mm!important;border-radius:1mm;margin-top:1mm}
- .rname{font-size:9px!important;color:#182a3d!important}
- .meta{font-size:8px!important;color:#25384d!important;margin-top:.4mm}
+ .rname{font-size:12px!important;font-weight:800!important;color:#182a3d!important;line-height:1.5!important}
+ .meta{font-size:11px!important;font-weight:800!important;color:#1769aa!important;margin-top:0!important;line-height:1.5!important}
+ .route-info{gap:1.5mm!important}
  #map{display:block!important;visibility:visible!important;width:222mm!important;height:166mm!important;min-height:166mm!important;background:#e8f1f5!important;overflow:hidden!important}
  .leaflet-container{background:#e8f1f5!important}
  .leaflet-control-container{display:none!important}
@@ -61,7 +62,7 @@ const legend=document.getElementById('legend'),status=document.getElementById('s
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function addCard(r,i,color){
  const el=document.createElement('div');el.className='route';
- el.innerHTML='<span class="swatch" style="background:'+color+'"></span><div style="flex:1"><div class="rname">'+esc(r.name)+'</div><div class="meta" id="meta'+i+'">در حال محاسبه مسیر…</div></div><input class="toggle" type="checkbox" checked aria-label="نمایش مسیر">';
+ el.innerHTML='<span class="swatch" style="background:'+color+'"></span><div class="route-info"><div class="rname">'+esc(r.name)+(r.targetName?' ('+esc(r.targetName)+')':'')+'</div><div class="meta" id="meta'+i+'">در حال محاسبه مسیر…</div></div><input class="toggle" type="checkbox" checked aria-label="نمایش مسیر">';
  legend.appendChild(el);return {meta:el.querySelector('#meta'+i),toggle:el.querySelector('input')};
 }
 async function loadRoute(r,i){
@@ -78,7 +79,7 @@ async function loadRoute(r,i){
   const marker=L.circleMarker([lat,lon],{radius:7,color:'#fff',weight:2,fillColor:color,fillOpacity:1}).addTo(map);
   const popup='<b>'+esc(r.name)+'</b><br>مسافت: '+km.toFixed(1)+' کیلومتر<br>زمان تقریبی: '+Math.round(min)+' دقیقه';
   line.bindPopup(popup);marker.bindPopup(popup);
-  ui.meta.textContent=km.toFixed(1)+' کیلومتر';
+  ui.meta.textContent=new Intl.NumberFormat('fa-IR',{maximumFractionDigits:1}).format(km)+' کیلومتر';
   ui.toggle.addEventListener('change',()=>{if(ui.toggle.checked){line.addTo(map);marker.addTo(map);}else{map.removeLayer(line);map.removeLayer(marker);}});
   allLayers.push(line);
  }catch(e){ui.meta.textContent='مسیر دریافت نشد؛ اتصال اینترنت یا سرویس مسیریابی را بررسی کنید.';ui.toggle.disabled=true;}
