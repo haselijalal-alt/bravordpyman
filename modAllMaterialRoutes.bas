@@ -2,25 +2,6 @@ Attribute VB_Name = "modAllMaterialRoutes"
 Option Explicit
 
 ' نقشه جامع مسیرهای مصالح - داده ها از DATA!B8 و FRM!B2:B15 خوانده می شوند.
-Private Function AMR_MaterialName(ByVal r As Long) As String
-    Select Case r
-        Case 2: AMR_MaterialName = "سیمان"
-        Case 3: AMR_MaterialName = "شن و ماسه"
-        Case 4: AMR_MaterialName = "سنگ لاشه و سنگ معدن"
-        Case 5: AMR_MaterialName = "آجر و سرامیک"
-        Case 6: AMR_MaterialName = "بلوک و قطعات پیش‌ساخته"
-        Case 7: AMR_MaterialName = "میلگرد"
-        Case 8: AMR_MaterialName = "کارهای فولادی سبک"
-        Case 9: AMR_MaterialName = "کارهای فولادی سنگین"
-        Case 10: AMR_MaterialName = "کابل و مفتول"
-        Case 11: AMR_MaterialName = "اساس و زیراساس"
-        Case 12: AMR_MaterialName = "آهک"
-        Case 13: AMR_MaterialName = "پوکه"
-        Case 14: AMR_MaterialName = "آسفالت"
-        Case 15: AMR_MaterialName = "حمل خاک و نخاله"
-    End Select
-End Function
-
 Private Function AMR_JsonEscape(ByVal s As String) As String
     s = Replace(s, "\\", "\\\\")
     s = Replace(s, """", "\"""")
@@ -55,7 +36,7 @@ Public Sub ShowAllMaterialRoutes()
     Dim baseLat As Double, baseLon As Double, pLat As Double, pLon As Double
     Dim r As Long, n As Long, raw As String, json As String, template As String
     Dim fso As Object, ts As Object, html As String, outPath As String, templatePath As String
-    Dim nm As String, errMsg As String
+    Dim errMsg As String
 
     On Error GoTo Fail
     Set wsD = ThisWorkbook.Worksheets("DATA")
@@ -64,7 +45,7 @@ Public Sub ShowAllMaterialRoutes()
     ' فرم UserForm8 فعلی پروژه، مبدأ را در DATA!B8 ذخیره می‌کند.
     baseRaw = Trim$(CStr(wsD.Range("B8").Value2))
     If Not AMR_ParsePoint(baseRaw, baseLat, baseLon) Then
-        MsgBox "مختصات مبدأ در DATA!B8 معتبر نیست. ابتدا نقطه پروژه را تعیین کنید.", vbExclamation, "نقشه جامع مسیرها"
+        MsgBox "Invalid project coordinates in DATA!B8. Set the project point first.", vbExclamation, "All material routes"
         Exit Sub
     End If
 
@@ -74,8 +55,7 @@ Public Sub ShowAllMaterialRoutes()
         If Len(raw) > 0 Then
             If AMR_ParsePoint(raw, pLat, pLon) Then
                 If n > 0 Then json = json & ","
-                nm = AMR_MaterialName(r)
-                json = json & "{""row"":" & CStr(r) & ",""name"":""" & AMR_JsonEscape(nm) & """,""point"":""" & AMR_Number(pLat) & "," & AMR_Number(pLon) & """}"
+                json = json & "{""row"":" & CStr(r) & ",""point"":""" & AMR_Number(pLat) & "," & AMR_Number(pLon) & """}"
                 n = n + 1
             End If
         End If
@@ -83,7 +63,7 @@ Public Sub ShowAllMaterialRoutes()
     json = json & "]"
 
     If n = 0 Then
-        MsgBox "هیچ مقصد معتبر و ذخیره‌شده‌ای در FRM!B2:B15 پیدا نشد.", vbInformation, "نقشه جامع مسیرها"
+        MsgBox "No valid saved destinations were found in FRM!B2:B15.", vbInformation, "All material routes"
         Exit Sub
     End If
 
@@ -91,7 +71,7 @@ Public Sub ShowAllMaterialRoutes()
     outPath = ThisWorkbook.Path & "\AllMaterialRoutes.html"
     Set fso = CreateObject("Scripting.FileSystemObject")
     If Not fso.FileExists(templatePath) Then
-        MsgBox "فایل AllMaterialRoutesTemplate.html کنار فایل اکسل پیدا نشد.", vbCritical, "نقشه جامع مسیرها"
+        MsgBox "AllMaterialRoutesTemplate.html was not found beside the workbook.", vbCritical, "All material routes"
         Exit Sub
     End If
 
@@ -106,7 +86,7 @@ Public Sub ShowAllMaterialRoutes()
     Exit Sub
 
 Fail:
-    errMsg = "خطا در ساخت نقشه جامع مسیرها:" & vbCrLf & Err.Number & " - " & Err.Description
+    errMsg = "Error creating the combined route map:" & vbCrLf & Err.Number & " - " & Err.Description
     On Error Resume Next
     If Not ts Is Nothing Then ts.Close
     MsgBox errMsg, vbCritical, "نقشه جامع مسیرها"
