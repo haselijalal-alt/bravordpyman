@@ -159,7 +159,7 @@ async function loadRoute(r,i){
   const routeItem={line,marker,targetLabel,geometryBounds:line.getBounds(),toggle:ui.toggle,route:r,row:Number(r.row),distance:rt.distance,duration:rt.duration,ui};
   ui.alt.addEventListener('click',()=>loadAlternativeRoutes(routeItem));
   routeItems.push(routeItem);
-  try{await bridgePost('route',{row:Number(r.row),distanceKm:km});}catch(e){ui.meta.textContent=new Intl.NumberFormat('fa-IR',{maximumFractionDigits:1}).format(km)+' کیلومتر (ثبت در اکسل ناموفق)';}
+  bridgePost('route',{row:Number(r.row),distanceKm:km}).catch(e=>{ui.meta.textContent=new Intl.NumberFormat('fa-IR',{maximumFractionDigits:1}).format(km)+' کیلومتر (ثبت در اکسل ناموفق)';});
  }catch(e){ui.meta.textContent='مسیر دریافت نشد؛ اتصال اینترنت یا سرویس مسیریابی را بررسی کنید.';ui.toggle.disabled=true;}
 }
 function rebuildAllRoutes(){
