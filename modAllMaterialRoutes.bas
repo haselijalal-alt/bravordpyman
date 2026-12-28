@@ -30,12 +30,67 @@ Private Function AMR_JsonString(ByVal value As String) As String
     AMR_JsonString = """" & value & """"
 End Function
 
+Private Function AMR_NewToken() As String
+    Randomize
+    AMR_NewToken = Replace(Format$(Now, "yyyymmddhhnnss") & Hex$(CLng(Rnd() * 2147483000#)), " ", "")
+End Function
+
+Private Function AMR_Quote(ByVal value As String) As String
+    AMR_Quote = Chr$(34) & value & Chr$(34)
+End Function
+
+Private Function AMR_StartBridge(ByVal htmlPath As String, ByVal token As String) As Long
+    Dim psPath As String, cmd As String, sh As Object, http As Object
+    Dim port As Long, attempt As Long, waitTry As Long
+    On Error GoTo Failed
+
+    psPath = ThisWorkbook.Path & "\RouteBridgeServer.ps1"
+    If Dir$(psPath) = vbNullString Then
+        MsgBox "فایل RouteBridgeServer.ps1 کنار فایل اکسل پیدا نشد.", vbCritical, "ارتباط با نقشه"
+        Exit Function
+    End If
+
+    Set sh = CreateObject("WScript.Shell")
+    For attempt = 1 To 20
+        port = 48000 + Int(Rnd() * 12000)
+        cmd = "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File " & _
+              AMR_Quote(psPath) & " -WorkbookPath " & AMR_Quote(ThisWorkbook.FullName) & _
+              " -HtmlPath " & AMR_Quote(htmlPath) & " -Token " & AMR_Quote(token) & _
+              " -Port " & CStr(port)
+        sh.Run cmd, 0, False
+
+        For waitTry = 1 To 15
+            DoEvents
+            On Error Resume Next
+            Set http = CreateObject("MSXML2.XMLHTTP")
+            http.Open "GET", "http://127.0.0.1:" & CStr(port) & "/health?token=" & token, False
+            http.Send
+            If Err.Number = 0 Then
+                If http.Status = 200 And Trim$(CStr(http.responseText)) = "OK" Then
+                    AMR_StartBridge = port
+                    Exit Function
+                End If
+            End If
+            Err.Clear
+            Set http = Nothing
+            On Error GoTo Failed
+            Application.Wait Now + TimeSerial(0, 0, 1)
+        Next waitTry
+    Next attempt
+
+    MsgBox "ارتباط محلی با اکسل راه‌اندازی نشد. اجرای PowerShell یا دسترسی شبکه محلی را بررسی کنید.", vbCritical, "ارتباط با نقشه"
+    Exit Function
+
+Failed:
+    MsgBox "خطا در راه‌اندازی ارتباط با نقشه:" & vbCrLf & Err.Number & " - " & Err.Description, vbCritical
+End Function
+
 Public Sub ShowAllMaterialRoutes()
     Dim wsD As Worksheet, wsF As Worksheet, baseRaw As String
     Dim baseLat As Double, baseLon As Double, pLat As Double, pLon As Double
     Dim r As Long, n As Long, raw As String, json As String, template As String
     Dim fso As Object, stm As Object, html As String, outPath As String, templatePath As String
-    Dim errMsg As String
+    Dim errMsg As String, bridgeToken As String, bridgePort As Long
 
     On Error GoTo Fail
     Set wsD = ThisWorkbook.Worksheets("DATA")
@@ -79,13 +134,19 @@ Public Sub ShowAllMaterialRoutes()
     template = stm.ReadText(-1): stm.Close
     html = Replace(template, "__BASEPOINT__", "{""lat"":" & AMR_Number(baseLat) & ",""lon"":" & AMR_Number(baseLon) & "}")
     html = Replace(html, "__ROUTES__", json)
+    bridgeToken = AMR_NewToken()
+    html = Replace(html, "__BRIDGE_TOKEN__", bridgeToken)
 
     Set stm = CreateObject("ADODB.Stream")
     stm.Type = 2: stm.Charset = "utf-8": stm.Open
     stm.WriteText html
     stm.SaveToFile outPath, 2
     stm.Close
-    ThisWorkbook.FollowHyperlink outPath
+
+    bridgePort = AMR_StartBridge(outPath, bridgeToken)
+    If bridgePort = 0 Then Exit Sub
+
+    ThisWorkbook.FollowHyperlink "http://127.0.0.1:" & CStr(bridgePort) & "/"
     Exit Sub
 
 Fail:
