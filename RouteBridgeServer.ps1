@@ -94,14 +94,23 @@ try {
                 '/api/project' {
                     $lat = [double]$data.lat; $lon = [double]$data.lon
                     if ($lat -lt -90 -or $lat -gt 90 -or $lon -lt -180 -or $lon -gt 180) { throw 'مختصات مبدأ معتبر نیست.' }
-                    $book.Worksheets.Item('DATA').Range('B8').Value2 = ('{0},{1}' -f $lat.ToString('0.000000',[Globalization.CultureInfo]::InvariantCulture), $lon.ToString('0.000000',[Globalization.CultureInfo]::InvariantCulture))
+                    $newPoint = ('{0},{1}' -f $lat.ToString('0.000000',[Globalization.CultureInfo]::InvariantCulture), $lon.ToString('0.000000',[Globalization.CultureInfo]::InvariantCulture))
+                    $baseCell = $book.Worksheets.Item('DATA').Range('B8')
+                    if ([string]$baseCell.Value2 -ne $newPoint) {
+                        $baseCell.Value2 = $newPoint
+                        $book.Worksheets.Item('FRM').Range('C2:C15').ClearContents()
+                    }
                 }
                 '/api/target' {
                     $row = [int]$data.row; $lat = [double]$data.lat; $lon = [double]$data.lon
                     if ($row -lt 2 -or $row -gt 15) { throw 'ردیف تارگت معتبر نیست.' }
                     if ($lat -lt -90 -or $lat -gt 90 -or $lon -lt -180 -or $lon -gt 180) { throw 'مختصات مقصد معتبر نیست.' }
                     $ws = $book.Worksheets.Item('FRM')
-                    $ws.Cells.Item($row, 2).Value2 = ('{0},{1}' -f $lat.ToString('0.000000',[Globalization.CultureInfo]::InvariantCulture), $lon.ToString('0.000000',[Globalization.CultureInfo]::InvariantCulture))
+                    $newPoint = ('{0},{1}' -f $lat.ToString('0.000000',[Globalization.CultureInfo]::InvariantCulture), $lon.ToString('0.000000',[Globalization.CultureInfo]::InvariantCulture))
+                    if ([string]$ws.Cells.Item($row, 2).Value2 -ne $newPoint -or [string]$ws.Cells.Item($row, 4).Value2 -ne [string]$data.name) {
+                        $ws.Cells.Item($row, 3).ClearContents()
+                    }
+                    $ws.Cells.Item($row, 2).Value2 = $newPoint
                     $ws.Cells.Item($row, 4).Value2 = [string]$data.name
                 }
                 '/api/route' {
