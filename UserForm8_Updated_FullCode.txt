@@ -8,23 +8,29 @@ Private Sub RefreshRouteTextBoxes()
     Dim ws As Worksheet
     Dim i As Long
     Dim v As Variant
+
     Set ws = ThisWorkbook.Worksheets("FRM")
+    DoEvents
     For i = 1 To 14
-        v = ws.Cells(i + 1, "C").Value
-        If IsError(v) Or Len(Trim$(CStr(v))) = 0 Then
+        v = ws.Cells(i + 1, "C").Value2
+        If IsError(v) Or IsEmpty(v) Or Len(Trim$(CStr(v))) = 0 Then
             Me.Controls("TextBox" & i).Value = vbNullString
+        ElseIf IsNumeric(v) Then
+            Me.Controls("TextBox" & i).Value = Format$(CDbl(v), "0.00")
         Else
-            Me.Controls("TextBox" & i).Value = v
+            Me.Controls("TextBox" & i).Value = CStr(v)
         End If
     Next i
 End Sub
 
 Private Sub CommandButton30_Click()
     On Error GoTo ErrHandler
+    DoEvents
+    Application.Calculate
     RefreshRouteTextBoxes
     Exit Sub
 ErrHandler:
-    MsgBox "خطا در بارگذاری طول مسیرها:" & vbCrLf & Err.Number & " - " & Err.Description, vbCritical, "خطا"
+    MsgBox "خطا در به‌روزرسانی طول مسیرها:" & vbCrLf & Err.Number & " - " & Err.Description, vbCritical, "خطا"
 End Sub
 
 '================ CALCULATE CHAPTER 28 ================
@@ -322,8 +328,8 @@ Private Sub UserForm_Activate()
         Me.Controls("Label" & i).Caption = ws.Cells(i + 1, "A").Value
     Next i
     RefreshRouteTextBoxes
-    CommandButton43.Caption = ChrW(1606) & ChrW(1605) & ChrW(1575) & ChrW(1740) & ChrW(1588) & " " & ChrW(1605) & ChrW(1587) & ChrW(1740) & ChrW(1585)
-    CommandButton30.Caption = ChrW(1576) & ChrW(1575) & ChrW(1585) & ChrW(1711) & ChrW(1584) & ChrW(1575) & ChrW(1585) & ChrW(1740) & " " & ChrW(1591) & ChrW(1608) & ChrW(1604) & " " & ChrW(1605) & ChrW(1587) & ChrW(1740) & ChrW(1585) & ChrW(1607) & ChrW(1575)
+    CommandButton43.Caption = UText(1605, 1581, 1604, 32, 1662, 1585, 1608, 1688, 1607, 1548, 32, 1605, 1581, 1604, 32, 1578, 1575, 1605, 1740, 1606, 32, 1605, 1589, 1575, 1604, 1581, 1548, 32, 1605, 1587, 1740, 1585, 1607, 1575)
+    CommandButton30.Caption = UText(1576, 1607, 8204, 1585, 1608, 1586, 1585, 1587, 1575, 1606, 1740, 32, 1591, 1608, 1604, 32, 1605, 1587, 1740, 1585, 1607, 1575)
     CommandButton1.Caption = ChrW(1605) & ChrW(1581) & ChrW(1575) & ChrW(1587) & ChrW(1576) & ChrW(1575) & ChrW(1578) & " " & ChrW(1605) & ChrW(1602) & ChrW(1575) & ChrW(1583) & ChrW(1740) & ChrW(1585) & " " & ChrW(1605) & ChrW(1589) & ChrW(1575) & ChrW(1604) & ChrW(1581) & " " & ChrW(1605) & ChrW(1588) & ChrW(1605) & ChrW(1608) & ChrW(1604) & " " & ChrW(1581) & ChrW(1605) & ChrW(1604)
     CommandButton2.Caption = ChrW(1575) & ChrW(1593) & ChrW(1605) & ChrW(1575) & ChrW(1604) & " " & ChrW(1581) & ChrW(1605) & ChrW(1604) & " " & ChrW(1608) & " " & ChrW(1606) & ChrW(1602) & ChrW(1604) & " " & ChrW(1601) & ChrW(1589) & ChrW(1604) & " 28"
 End Sub
