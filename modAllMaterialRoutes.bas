@@ -51,7 +51,7 @@ Private Function AMR_StartBridge(ByVal htmlPath As String, ByVal token As String
     End If
 
     Set sh = CreateObject("WScript.Shell")
-    For attempt = 1 To 20
+    For attempt = 1 To 5
         port = 48000 + Int(Rnd() * 12000)
         cmd = "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File " & _
               AMR_Quote(psPath) & " -WorkbookPath " & AMR_Quote(ThisWorkbook.FullName) & _
@@ -59,7 +59,7 @@ Private Function AMR_StartBridge(ByVal htmlPath As String, ByVal token As String
               " -Port " & CStr(port)
         sh.Run cmd, 0, False
 
-        For waitTry = 1 To 15
+        For waitTry = 1 To 10
             DoEvents
             On Error Resume Next
             Set http = CreateObject("MSXML2.XMLHTTP")
