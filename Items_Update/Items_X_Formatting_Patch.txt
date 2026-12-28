@@ -1,29 +1,109 @@
-سامانه برآورد - اصلاح ظاهر X در شیت Items (نسخه 6)
+سامانه برآورد - اصلاح رفتار X در شیت Items (نسخه 7)
 ====================================================
 
-ریشه‌یابی بر اساس فایل اصلی BIMCalCULOTOR-REV03.xlsm و سورس نسخه 5:
-- Sheet3.cls نسخه 5 فاقد Worksheet_Change و Worksheet_SelectionChange بود؛ بنابراین پس از ورود X هیچ رویدادی در خود شیت وجود نداشت که ظاهر ردیف را به حالت قبل برگرداند.
-- در ThisWorkbook رویداد Workbook_SheetChange برای شیت Items با Exit Sub خاتمه می‌یابد.
-- sheet2.xml مربوط به Items فاقد conditionalFormatting است.
-- محدوده Table در شیت Items برابر B5:H6888 است و ستون A بیرون از جدول قرار دارد. برای حفظ ظاهر مؤثر جدول، خواندن Interior خام کافی نیست؛ باید DisplayFormat قبل از تغییر ذخیره شود.
+رفتار موردنظر:
+- با تایپ X در ستون A از ردیف 6 به بعد، فقط فونت سلول‌های B تا H همان ردیف Bold شود.
+- با حذف X، فقط Bold به وضعیت قبلی هر سلول در B:H برگردد.
+- ستون A از نظر فونت و تمام سلول‌های A:H از نظر رنگ فونت، پس‌زمینه، کادر، اندازه و سایر ویژگی‌ها دست‌نخورده بمانند.
+- ورود چند X با Paste نیز پشتیبانی شود.
+- مسیر CheckBox2 برای درج و حذف Xهای تولیدشده نیز همین رفتار را داشته باشد.
 
-اصلاح نسخه 6:
-- فقط Sheet3.cls تغییر کرده است؛ Module3، ThisWorkbook و UserFormها دست‌نخورده‌اند.
-- Worksheet_SelectionChange هنگام انتخاب سلول A از ردیف 6 به بعد، ظاهر نمایشی A:H همان ردیف را با DisplayFormat ذخیره می‌کند.
-- Worksheet_Change پس از تایپ X یا پاک‌کردن مقدار، Fill و ویژگی‌های فونت A:H را از snapshot قبلی برمی‌گرداند.
-- رنگ فونت، Bold، Italic، Underline و Strikethrough ستون A نیز به مقدار پیش از ویرایش برمی‌گردد.
-- هیچ دستور برای سبزکردن یا Bold کردن ردیف وجود ندارد.
-- Caption دکمه 2 «تنظیمات» و دکمه 3 «بازگشت به صفحه اصلی» باقی می‌ماند.
-- رویدادهای کلیک دکمه‌ها تغییر نکرده‌اند.
+فایل‌های مبنا:
+- Sheet3.cls و Module3.bas از خروجی سورس موجود در Library بررسی شدند.
+- در Sheet3.cls، Worksheet_Change قبلی فقط ظاهر قبلی را از snapshot برمی‌گرداند و هیچ Bold فعالی اعمال نمی‌کند.
+- در Module3.bas، Items_FormatXRow قبلی علاوه بر Bold، رنگ فونت را سرمه‌ای می‌کرد؛ Items_RestoreXRowFont نیز رنگ فونت را بازمی‌گرداند.
+- اصلاح این نسخه محدود به رویداد Worksheet_Change در Sheet3 و دو تابع Items_FormatXRow و Items_RestoreXRowFont در Module3 است.
+
+1) در Sheet3.cls (کد شیت Items)، کل روال Worksheet_Change قبلی را با این کد جایگزین کنید:
+
+Private Sub Worksheet_Change(ByVal Target As Range)
+    Dim oldEvents As Boolean
+    Dim changedCells As Range
+    Dim cell As Range
+    Dim newValue As String
+
+    Set changedCells = Intersect(Target, Me.Range("A6:A" & Me.Rows.Count))
+    If changedCells Is Nothing Then Exit Sub
+
+    oldEvents = Application.EnableEvents
+    On Error GoTo SafeExit
+    Application.EnableEvents = False
+
+    For Each cell In changedCells.Cells
+        newValue = UCase$(Trim$(CStr(cell.Value2)))
+
+        If newValue = "X" Then
+            Items_FormatXRow Me, cell.Row
+        Else
+            Items_RestoreXRowFont Me, cell.Row
+        End If
+    Next cell
+
+SafeExit:
+    Application.EnableEvents = oldEvents
+End Sub
+
+2) در Module3.bas، دو تابع قبلی Items_FormatXRow و Items_RestoreXRowFont را با این نسخه جایگزین کنید:
+
+Public Sub Items_FormatXRow(ByVal ws As Worksheet, ByVal rowNumber As Long)
+    Dim sh As Worksheet, c As Long, rec As Long, itemCode As String, nextRow As Long
+
+    Set sh = ItemsXBackupSheet()
+    itemCode = CStr(ws.Cells(rowNumber, "E").Value2)
+
+    For c = 2 To 8
+        rec = ItemsXRecordRow(sh, rowNumber, itemCode, c)
+
+        If rec = 0 Then
+            nextRow = sh.Cells(sh.Rows.Count, "A").End(xlUp).Row + 1
+            If nextRow < 2 Then nextRow = 2
+
+            sh.Cells(nextRow, "A").Value = rowNumber
+            sh.Cells(nextRow, "B").Value = itemCode
+            sh.Cells(nextRow, "C").Value = c
+            sh.Cells(nextRow, "D").Value = ws.Cells(rowNumber, c).Font.Bold
+        End If
+
+        ' تنها ویژگی تغییر یافته Bold است.
+        ws.Cells(rowNumber, c).Font.Bold = True
+    Next c
+End Sub
+
+Public Sub Items_RestoreXRowFont(ByVal ws As Worksheet, ByVal rowNumber As Long)
+    Dim sh As Worksheet, itemCode As String, c As Long, rec As Long
+
+    Set sh = ItemsXBackupSheet()
+    itemCode = CStr(ws.Cells(rowNumber, "E").Value2)
+
+    For c = 2 To 8
+        rec = ItemsXRecordRow(sh, rowNumber, itemCode, c)
+
+        If rec > 0 Then
+            ws.Cells(rowNumber, c).Font.Bold = CBool(sh.Cells(rec, "D").Value)
+            sh.Rows(rec).Delete
+        End If
+    Next c
+End Sub
+
+نکات مهم:
+- حلقه B تا H حفظ شده است؛ ستون A عمداً تغییر نمی‌کند.
+- هیچ دستور .Color، .ColorIndex یا .Interior در این دو تابع وجود ندارد.
+- مقدار Bold قبلی هر سلول قبل از تغییر ذخیره می‌شود؛ بنابراین با حذف X، حتی اگر سلولی از قبل Bold بوده باشد، همان حالت قبلی‌اش برمی‌گردد.
+- ستون E به‌عنوان شناسه ردیف برای رکورد پشتیبان استفاده می‌شود، مطابق سازوکار فعلی Module3.
+- فراخوانی‌های موجود Items_FormatXRow و Items_RestoreXRowFont در مسیر CheckBox2 حفظ می‌شوند؛ بنابراین منطق تولید/حذف Xهای خودکار تغییر نمی‌کند.
 
 نصب:
-1) ابتدا از فایل اصلی یک نسخه پشتیبان تهیه کنید.
-2) Alt+F11 > Microsoft Excel Objects > Sheet3 (Items).
-3) کد همان پنجره را با Sheet3.cls نسخه 6 جایگزین کنید. آن را به‌عنوان Class Module جداگانه Import نکنید.
-4) Module3 و ThisWorkbook را تغییر ندهید.
-5) ذخیره کنید، از Items خارج شوید و دوباره وارد آن شوید.
-6) برای تست، ابتدا سلول A یک ردیف را انتخاب کنید، سپس X را تایپ و Enter کنید.
+1) قبل از ویرایش، از فایل XLSM یک نسخه پشتیبان بگیرید.
+2) در Alt+F11، کد Sheet3 (Items) را باز کنید و فقط Worksheet_Change را جایگزین کنید.
+3) در Module3، فقط دو تابع نام‌برده را جایگزین کنید؛ سایر کدها را تغییر ندهید.
+4) فایل را ذخیره و Excel را ببندید و دوباره باز کنید.
+
+تست:
+- در یک ردیف آزمایشی، X را در ستون A وارد کنید: فقط B:H همان ردیف باید Bold شود.
+- X را پاک کنید: Bold هر سلول B:H باید به حالت قبلی خودش برگردد.
+- رنگ فونت، پس‌زمینه و ظاهر ستون A نباید تغییر کند.
+- همین آزمایش را با Paste چند X نیز انجام دهید.
 
 راستی‌آزمایی:
-- ZIP با unzip -t بررسی شد.
-- اجرای واقعی/کامپایل در Microsoft Excel در این محیط انجام نشده است؛ نتیجه نهایی باید در Excel کاربر آزمایش شود.
+- کدها از روی سورس موجود بررسی و اصلاح شده‌اند.
+- اجرای واقعی و کامپایل در Microsoft Excel در این محیط انجام نشده است؛ نتیجه نهایی باید در فایل کاری شما آزمایش شود.
