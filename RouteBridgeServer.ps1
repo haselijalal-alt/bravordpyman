@@ -94,17 +94,31 @@ try {
 
             $data = $request.Body | ConvertFrom-Json
             if ([string]$data.token -ne $Token) { Send-HttpResponse $stream 403 'application/json; charset=utf-8' '{"ok":false,"message":"Invalid bridge token."}'; continue }
+            Write-BridgeLog ("Request {0}; body={1}" -f $path, $request.Body)
+            Write-BridgeLog 'Checkpoint: before Get-WorkbookObject'
             $book = Get-WorkbookObject
+            Write-BridgeLog 'Checkpoint: workbook object acquired'
 
             switch ($path) {
                 '/api/project' {
+                    Write-BridgeLog ("Checkpoint: project values; latType={0}; lonType={1}" -f $data.lat.GetType().FullName, $data.lon.GetType().FullName)
                     $lat = [double]$data.lat; $lon = [double]$data.lon
+                    Write-BridgeLog 'Checkpoint: project coordinates converted'
                     if ($lat -lt -90 -or $lat -gt 90 -or $lon -lt -180 -or $lon -gt 180) { throw 'Invalid project coordinates.' }
                     $newPoint = ('{0},{1}' -f $lat.ToString('0.000000',[Globalization.CultureInfo]::InvariantCulture), $lon.ToString('0.000000',[Globalization.CultureInfo]::InvariantCulture))
-                    $baseCell = $book.Worksheets.Item('DATA').Range('B8')
-                    if ([string]$baseCell.Value2 -ne $newPoint) {
+                    Write-BridgeLog ("Checkpoint: project point formatted as {0}" -f $newPoint)
+                    $dataSheet = $book.Worksheets.Item('DATA')
+                    Write-BridgeLog 'Checkpoint: DATA worksheet acquired'
+                    $baseCell = $dataSheet.Range('B8')
+                    Write-BridgeLog 'Checkpoint: DATA!B8 range acquired'
+                    $oldValue = $baseCell.Value2
+                    Write-BridgeLog ("Checkpoint: DATA!B8 current value type={0}" -f $(if ($null -eq $oldValue) { 'null' } else { $oldValue.GetType().FullName }))
+                    if ([string]$oldValue -ne $newPoint) {
                         $baseCell.Value2 = $newPoint
-                        $book.Worksheets.Item('FRM').Range('C2:C15').ClearContents()
+                        Write-BridgeLog 'Checkpoint: DATA!B8 updated'
+                        $frmSheet = $book.Worksheets.Item('FRM')
+                        $frmSheet.Range('C2:C15').ClearContents()
+                        Write-BridgeLog 'Checkpoint: old route distances cleared'
                     }
                 }
                 '/api/target' {
@@ -141,6 +155,10 @@ try {
         catch {
             $msg = [string]$_.Exception.Message
             Write-BridgeLog ("Request error {0}: {1}" -f $request.Path, $msg)
+            Write-BridgeLog ("Exception type: {0}; HRESULT: {1}" -f $_.Exception.GetType().FullName, $_.Exception.HResult)
+            if ($_.Exception.InnerException) { Write-BridgeLog ("Inner exception: {0}: {1}" -f $_.Exception.InnerException.GetType().FullName, $_.Exception.InnerException.Message) }
+            if ($_.ScriptStackTrace) { Write-BridgeLog ("Script stack: {0}" -f $_.ScriptStackTrace.Replace("`r",' ').Replace("`n",' | ')) }
+            if ($_.InvocationInfo -and $_.InvocationInfo.PositionMessage) { Write-BridgeLog ("Error position: {0}" -f $_.InvocationInfo.PositionMessage.Replace("`r",' ').Replace("`n",' | ')) }
             $safe = $msg.Replace('\','\\').Replace('"','\"').Replace("`r",' ').Replace("`n",' ')
             try { Send-HttpResponse $stream 500 'application/json; charset=utf-8' ('{"ok":false,"message":"' + $safe + '"}') } catch {}
         }
