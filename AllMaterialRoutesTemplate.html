@@ -101,6 +101,7 @@ html,body{height:100%;margin:0;font-family:Tahoma,Arial,sans-serif;color:#14243a
 <script>
 const INITIAL_BASE=__BASEPOINT__;
 const INITIAL_ROUTES=__ROUTES__;
+let BASE_READY=__BASEPOINT_VALID__;
 const BRIDGE_TOKEN="__BRIDGE_TOKEN__";
 let BASE={...INITIAL_BASE};
 let ROUTES=INITIAL_ROUTES.map(r=>({...r}));
@@ -118,8 +119,8 @@ function setWorkflowStatus(message){['workflowStatus','projectStatus'].forEach(i
 async function bridgePost(action,payload){const response=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,token:BRIDGE_TOKEN})});let result={};try{result=await response.json();}catch(e){}if(!response.ok||!result.ok)throw new Error(result.message||('خطای ارتباط با اکسل: '+response.status));return result;}
 function setPickMode(mode){switchTab(mode==="origin"?"project":"target");pickMode=mode;setWorkflowStatus(mode==='origin'?'روی نقشه کلیک کنید تا مبدأ پروژه تعیین شود.':'روی نقشه کلیک کنید تا مقصد ردیف انتخاب‌شده تعیین شود.');}
 function updateOriginValue(){document.getElementById('originValue').textContent=BASE.lat.toFixed(6)+', '+BASE.lon.toFixed(6);}
-async function setOrigin(lat,lon){const next={lat:Number(lat),lon:Number(lon)};try{await bridgePost('project',{lat:next.lat,lon:next.lon});BASE=next;if(baseMarker)map.removeLayer(baseMarker);baseMarker=L.marker([BASE.lat,BASE.lon]).addTo(map).bindPopup('<b>مبدأ پروژه</b>');updateOriginValue();pickMode=null;setWorkflowStatus('مبدأ پروژه با موفقیت در اکسل ثبت شد؛ مسیرها در حال محاسبه مجدد هستند.');rebuildAllRoutes();}catch(e){setWorkflowStatus('ثبت مبدأ انجام نشد: '+e.message);}}
-async function setTargetForRow(row,lat,lon,name){const point={row:Number(row),point:Number(lat).toFixed(6)+','+Number(lon).toFixed(6),targetName:String(name||'').trim()};try{await bridgePost('target',{row:point.row,lat:Number(lat),lon:Number(lon),name:point.targetName});const idx=ROUTES.findIndex(r=>Number(r.row)===point.row);if(idx>=0)ROUTES[idx]=point;else ROUTES.push(point);ROUTES.sort((a,b)=>a.row-b.row);selectedTargetRow=point.row;selectedTargetPoint={lat:Number(lat),lon:Number(lon),row:point.row,name:point.targetName};renderTargetManager();pickMode=null;setWorkflowStatus('مقصد '+(MATERIAL_NAMES[point.row]||'انتخابی')+' با موفقیت در اکسل ثبت شد؛ مسیر در حال محاسبه است.');rebuildAllRoutes();}catch(e){setWorkflowStatus('ثبت مقصد انجام نشد: '+e.message);}}
+async function setOrigin(lat,lon){const next={lat:Number(lat),lon:Number(lon)};try{await bridgePost('project',{lat:next.lat,lon:next.lon});BASE=next;if(baseMarker)map.removeLayer(baseMarker);baseMarker=L.marker([BASE.lat,BASE.lon]).addTo(map).bindPopup('<b>مبدأ پروژه</b>');updateOriginValue();BASE_READY=true;pickMode=null;setWorkflowStatus('مبدأ پروژه با موفقیت در اکسل ثبت شد؛ مسیرها در حال محاسبه مجدد هستند.');rebuildAllRoutes();}catch(e){setWorkflowStatus('ثبت مبدأ انجام نشد: '+e.message);}}
+async function setTargetForRow(row,lat,lon,name){const point={row:Number(row),point:Number(lat).toFixed(6)+','+Number(lon).toFixed(6),targetName:String(name||'').trim()};try{await bridgePost('target',{row:point.row,lat:Number(lat),lon:Number(lon),name:point.targetName});const idx=ROUTES.findIndex(r=>Number(r.row)===point.row);if(idx>=0)ROUTES[idx]=point;else ROUTES.push(point);ROUTES.sort((a,b)=>a.row-b.row);selectedTargetRow=point.row;selectedTargetPoint={lat:Number(lat),lon:Number(lon),row:point.row,name:point.targetName};renderTargetManager();pickMode=null;if(BASE_READY){setWorkflowStatus('مقصد '+(MATERIAL_NAMES[point.row]||'انتخابی')+' با موفقیت در اکسل ثبت شد؛ مسیر در حال محاسبه است.');rebuildAllRoutes();}else{setWorkflowStatus('مقصد در اکسل ثبت شد. ابتدا مبدأ پروژه را تعیین کنید تا مسیرها محاسبه شوند.');}}catch(e){setWorkflowStatus('ثبت مقصد انجام نشد: '+e.message);}}
 
 function renderTargetManager(){const box=document.getElementById('targetManager');if(!box)return;box.innerHTML='';ROUTES.forEach(r=>{const el=document.createElement('div');el.className='target-row';const label=document.createElement('span');label.textContent=(MATERIAL_NAMES[r.row]||('ردیف '+r.row))+': '+(r.targetName||r.point);const choose=document.createElement('button');choose.textContent='انتخاب';choose.onclick=()=>{selectedTargetRow=Number(r.row);document.getElementById('materialRow').value=String(r.row);selectedTargetPoint={...parsePoint(r.point),row:Number(r.row),name:r.targetName||''};document.getElementById('targetNameInput').value=r.targetName||'';setWorkflowStatus('مقصد انتخاب شد؛ می‌توانید آن را اصلاح یا ذخیره کنید.');};const remove=document.createElement('button');remove.textContent='حذف';remove.onclick=async()=>{try{await bridgePost('delete-target',{row:Number(r.row)});ROUTES=ROUTES.filter(x=>Number(x.row)!==Number(r.row));renderTargetManager();rebuildAllRoutes();setWorkflowStatus('تارگت از اکسل حذف شد.');}catch(e){setWorkflowStatus('حذف تارگت انجام نشد: '+e.message);}};el.append(label,choose,remove);box.appendChild(el);});}
 function parsePoint(s){const p=String(s||'').split(',').map(Number);return p.length>=2&&p.every(Number.isFinite)?{lat:p[0],lon:p[1]}:null;}
@@ -161,6 +162,7 @@ async function loadRoute(r,i){
  }catch(e){ui.meta.textContent='مسیر دریافت نشد؛ اتصال اینترنت یا سرویس مسیریابی را بررسی کنید.';ui.toggle.disabled=true;}
 }
 function rebuildAllRoutes(){
+ if(!BASE_READY){status.textContent='ابتدا مبدأ پروژه را در تب «پروژه» ثبت کنید.';return;}
  routeItems.forEach(item=>{map.removeLayer(item.line);map.removeLayer(item.marker);if(item.targetLabel)map.removeLayer(item.targetLabel);});
  routeItems.length=0;legend.innerHTML='';document.getElementById('count').textContent=ROUTES.length+' مسیر ثبت‌شده';
  status.textContent='مسیرها در حال محاسبه مجدد هستند…';updateOriginValue();renderTargetManager();
@@ -197,6 +199,7 @@ function updateSelectedSummary(){
 }
 (async()=>{
  document.getElementById('count').textContent=ROUTES.length+' مسیر ثبت‌شده';
+ if(!BASE_READY){status.textContent='ابتدا مبدأ پروژه را در تب «پروژه» ثبت کنید.';return;}
  status.textContent='مسیرها هم‌زمان در حال بارگذاری هستند…';
  let next=0,finished=0;
  const worker=async()=>{while(true){const i=next++;if(i>=ROUTES.length)return;try{await loadRoute(ROUTES[i],i);}catch(e){}finished++;status.textContent='بارگذاری مسیرها: '+finished+' از '+ROUTES.length;}};
