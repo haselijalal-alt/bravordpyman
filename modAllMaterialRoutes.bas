@@ -61,12 +61,12 @@ Private Function AMR_StartBridge(ByVal htmlPath As String, ByVal token As String
     port = 48000 + Int(Rnd() * 12000)
     Set sh = CreateObject("WScript.Shell")
 
-    ' Capture PowerShell startup/parser errors in the same log instead of hiding them.
-    cmd = "cmd.exe /d /c " & Chr$(34) & _
-          "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File " & _
+    ' Launch PowerShell directly. Avoid nested cmd.exe quoting, which breaks paths
+    ' containing spaces and can prevent the local listener from starting.
+    cmd = "powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File " & _
           AMR_Quote(psPath) & " -WorkbookPath " & AMR_Quote(ThisWorkbook.FullName) & _
           " -HtmlPath " & AMR_Quote(htmlPath) & " -Token " & AMR_Quote(token) & _
-          " -Port " & CStr(port) & " >> " & AMR_Quote(logPath) & " 2>&1" & Chr$(34)
+          " -Port " & CStr(port)
 
     sh.Run cmd, 0, False
 
