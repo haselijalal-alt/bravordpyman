@@ -333,9 +333,14 @@ End Sub
 '=========================================================
 Private Sub CommandButton43_Click()
     On Error GoTo ErrHandler
+    Me.Hide
     ShowAllMaterialRoutes
+    Me.Show vbModeless
     Exit Sub
 ErrHandler:
+    On Error Resume Next
+    Me.Show vbModeless
+    On Error GoTo 0
     MsgBox "خطا در نمایش نقشه جامع مسیرها:" & vbCrLf & _
            Err.Number & " - " & Err.Description, vbExclamation, "نقشه جامع مسیرها"
 End Sub
