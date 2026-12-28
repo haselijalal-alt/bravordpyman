@@ -11,7 +11,7 @@ $logPath = Join-Path (Split-Path -Parent $HtmlPath) 'RouteBridgeLog.txt'
 function Write-BridgeLog([string]$message) {
     try { Add-Content -LiteralPath $logPath -Value ("{0}  {1}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $message) -Encoding UTF8 } catch {}
 }
-Write-BridgeLog ("شروع سرور؛ Port={0}; Workbook={1}" -f $Port, $WorkbookPath)
+Write-BridgeLog ("Bridge starting; Port={0}; Workbook={1}" -f $Port, $WorkbookPath)
 
 function Send-HttpResponse($stream, [int]$status, [string]$contentType, [string]$body) {
     $bytes = [System.Text.Encoding]::UTF8.GetBytes($body)
@@ -57,13 +57,13 @@ function Get-WorkbookObject {
     foreach ($book in $excel.Workbooks) {
         if ([string]::Equals([string]$book.FullName, $WorkbookPath, [System.StringComparison]::OrdinalIgnoreCase)) { return $book }
     }
-    throw 'فایل اکسل موردنظر باز نیست یا در دسترس قرار ندارد.'
+    throw 'The requested Excel workbook is not open or is unavailable.'
 }
 
 try {
     $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $Port)
     $listener.Start()
-    Write-BridgeLog 'سرور محلی آماده شد.'
+    Write-BridgeLog 'Local bridge server is ready.'
     while ($true) {
         if (-not $listener.Pending()) {
             if (((Get-Date) - $lastActivity).TotalMinutes -gt 45) { break }
@@ -82,7 +82,7 @@ try {
                 continue
             }
             if ($request.Method -eq 'GET' -and ($path -eq '/' -or $path -eq '/map')) {
-                if (-not (Test-Path -LiteralPath $HtmlPath)) { Send-HttpResponse $stream 404 'text/plain; charset=utf-8' 'فایل نقشه پیدا نشد.'; continue }
+                if (-not (Test-Path -LiteralPath $HtmlPath)) { Send-HttpResponse $stream 404 'text/plain; charset=utf-8' 'Map file was not found.'; continue }
                 $page = [System.IO.File]::ReadAllText($HtmlPath, [System.Text.Encoding]::UTF8)
                 Send-HttpResponse $stream 200 'text/html; charset=utf-8' $page
                 continue
@@ -93,13 +93,13 @@ try {
             }
 
             $data = $request.Body | ConvertFrom-Json
-            if ([string]$data.token -ne $Token) { Send-HttpResponse $stream 403 'application/json; charset=utf-8' '{"ok":false,"message":"توکن ارتباط معتبر نیست."}'; continue }
+            if ([string]$data.token -ne $Token) { Send-HttpResponse $stream 403 'application/json; charset=utf-8' '{"ok":false,"message":"Invalid bridge token."}'; continue }
             $book = Get-WorkbookObject
 
             switch ($path) {
                 '/api/project' {
                     $lat = [double]$data.lat; $lon = [double]$data.lon
-                    if ($lat -lt -90 -or $lat -gt 90 -or $lon -lt -180 -or $lon -gt 180) { throw 'مختصات مبدأ معتبر نیست.' }
+                    if ($lat -lt -90 -or $lat -gt 90 -or $lon -lt -180 -or $lon -gt 180) { throw 'Invalid project coordinates.' }
                     $newPoint = ('{0},{1}' -f $lat.ToString('0.000000',[Globalization.CultureInfo]::InvariantCulture), $lon.ToString('0.000000',[Globalization.CultureInfo]::InvariantCulture))
                     $baseCell = $book.Worksheets.Item('DATA').Range('B8')
                     if ([string]$baseCell.Value2 -ne $newPoint) {
@@ -109,8 +109,8 @@ try {
                 }
                 '/api/target' {
                     $row = [int]$data.row; $lat = [double]$data.lat; $lon = [double]$data.lon
-                    if ($row -lt 2 -or $row -gt 15) { throw 'ردیف تارگت معتبر نیست.' }
-                    if ($lat -lt -90 -or $lat -gt 90 -or $lon -lt -180 -or $lon -gt 180) { throw 'مختصات مقصد معتبر نیست.' }
+                    if ($row -lt 2 -or $row -gt 15) { throw 'Invalid target row.' }
+                    if ($lat -lt -90 -or $lat -gt 90 -or $lon -lt -180 -or $lon -gt 180) { throw 'Invalid target coordinates.' }
                     $ws = $book.Worksheets.Item('FRM')
                     $newPoint = ('{0},{1}' -f $lat.ToString('0.000000',[Globalization.CultureInfo]::InvariantCulture), $lon.ToString('0.000000',[Globalization.CultureInfo]::InvariantCulture))
                     if ([string]$ws.Cells.Item($row, 2).Value2 -ne $newPoint -or [string]$ws.Cells.Item($row, 4).Value2 -ne [string]$data.name) {
@@ -121,14 +121,14 @@ try {
                 }
                 '/api/route' {
                     $row = [int]$data.row; $km = [double]$data.distanceKm
-                    if ($row -lt 2 -or $row -gt 15 -or $km -le 0 -or $km -gt 50000) { throw 'طول مسیر معتبر نیست.' }
+                    if ($row -lt 2 -or $row -gt 15 -or $km -le 0 -or $km -gt 50000) { throw 'Invalid route distance.' }
                     $cell = $book.Worksheets.Item('FRM').Cells.Item($row, 3)
                     $cell.Value2 = $km
                     $cell.NumberFormat = '0.00'
                 }
                 '/api/delete-target' {
                     $row = [int]$data.row
-                    if ($row -lt 2 -or $row -gt 15) { throw 'ردیف تارگت معتبر نیست.' }
+                    if ($row -lt 2 -or $row -gt 15) { throw 'Invalid target row.' }
                     $ws = $book.Worksheets.Item('FRM')
                     $ws.Cells.Item($row, 2).ClearContents()
                     $ws.Cells.Item($row, 3).ClearContents()
@@ -136,11 +136,11 @@ try {
                 }
                 default { Send-HttpResponse $stream 404 'application/json; charset=utf-8' '{"ok":false,"message":"API not found."}'; continue }
             }
-            Send-HttpResponse $stream 200 'application/json; charset=utf-8' '{"ok":true,"message":"در اکسل ثبت شد."}'
+            Send-HttpResponse $stream 200 'application/json; charset=utf-8' '{"ok":true,"message":"Saved to Excel."}'
         }
         catch {
             $msg = [string]$_.Exception.Message
-            Write-BridgeLog ("خطای درخواست {0}: {1}" -f $request.Path, $msg)
+            Write-BridgeLog ("Request error {0}: {1}" -f $request.Path, $msg)
             $safe = $msg.Replace('\','\\').Replace('"','\"').Replace("`r",' ').Replace("`n",' ')
             try { Send-HttpResponse $stream 500 'application/json; charset=utf-8' ('{"ok":false,"message":"' + $safe + '"}') } catch {}
         }
@@ -150,10 +150,10 @@ try {
         }
     }
 } catch {
-    Write-BridgeLog ("خطای راه‌اندازی/اجرای سرور: " + $_.Exception.Message)
+    Write-BridgeLog ("Bridge startup/runtime error: " + $_.Exception.Message)
     throw
 }
 finally {
-    Write-BridgeLog 'سرور متوقف شد.'
+    Write-BridgeLog 'Bridge server stopped.'
     if ($listener) { $listener.Stop() }
 }
