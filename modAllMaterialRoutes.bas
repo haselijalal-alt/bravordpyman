@@ -1,11 +1,20 @@
 Attribute VB_Name = "modAllMaterialRoutes"
 Option Explicit
 
-#If VBA7 Then
-    Private Declare PtrSafe Sub AMR_Sleep Lib "kernel32" Alias "Sleep" (ByVal dwMilliseconds As Long)
-#Else
-    Private Declare Sub AMR_Sleep Lib "kernel32" Alias "Sleep" (ByVal dwMilliseconds As Long)
-#End If
+' مکث کوتاه بدون Windows API و بدون Declare
+Private Sub AMR_PauseMilliseconds(ByVal milliseconds As Long)
+    Dim startTime As Double
+    Dim elapsed As Double
+
+    If milliseconds <= 0 Then Exit Sub
+    startTime = Timer
+
+    Do
+        DoEvents
+        elapsed = Timer - startTime
+        If elapsed < 0 Then elapsed = elapsed + 86400#
+    Loop While elapsed * 1000# < milliseconds
+End Sub
 
 Private Function AMR_ParsePoint(ByVal raw As String, ByRef lat As Double, ByRef lon As Double) As Boolean
     Dim p As Variant, a As String, b As String
@@ -98,7 +107,7 @@ Private Function AMR_StartBridge(ByVal htmlPath As String, ByVal token As String
         Err.Clear
         Set http = Nothing
         On Error GoTo Failed
-        AMR_Sleep 100
+        AMR_PauseMilliseconds 100
     Next waitTry
 
     On Error Resume Next
