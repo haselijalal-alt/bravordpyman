@@ -2,7 +2,7 @@ Attribute VB_Name = "modAllMaterialRoutes"
 Option Explicit
 
 #If VBA7 Then
-    Private Declare PtrSafe Sub AMR_Sleep Lib "kernel32" Alias "Sleep" (ByVal dwMilliseconds As LongPtr)
+    Private Declare PtrSafe Sub AMR_Sleep Lib "kernel32" Alias "Sleep" (ByVal dwMilliseconds As Long)
 #Else
     Private Declare Sub AMR_Sleep Lib "kernel32" Alias "Sleep" (ByVal dwMilliseconds As Long)
 #End If
