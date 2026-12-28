@@ -98,9 +98,12 @@ Public Sub ShowAllMaterialRoutes()
 
     baseRaw = Trim$(CStr(wsD.Range("B8").Value2))
     If Not AMR_ParsePoint(baseRaw, baseLat, baseLon) Then
-        MsgBox "Invalid project coordinates in DATA!B8. Set the project point first.", vbExclamation, "All material routes"
-        Exit Sub
+        ' A neutral initial view is used only to let the user set the project point.
+        baseLat = 35.6892
+        baseLon = 51.3890
     End If
+    Dim baseReady As Boolean
+    baseReady = AMR_ParsePoint(baseRaw, pLat, pLon)
 
     json = "[": n = 0
     For r = 2 To 15
@@ -115,11 +118,6 @@ Public Sub ShowAllMaterialRoutes()
     Next r
     json = json & "]"
 
-    If n = 0 Then
-        MsgBox "No valid saved destinations were found in FRM!B2:B15.", vbInformation, "All material routes"
-        Exit Sub
-    End If
-
     templatePath = ThisWorkbook.Path & "\AllMaterialRoutesTemplate.html"
     outPath = ThisWorkbook.Path & "\AllMaterialRoutes.html"
     Set fso = CreateObject("Scripting.FileSystemObject")
@@ -133,6 +131,7 @@ Public Sub ShowAllMaterialRoutes()
     stm.LoadFromFile templatePath
     template = stm.ReadText(-1): stm.Close
     html = Replace(template, "__BASEPOINT__", "{""lat"":" & AMR_Number(baseLat) & ",""lon"":" & AMR_Number(baseLon) & "}")
+    html = Replace(html, "__BASEPOINT_VALID__", LCase$(CStr(baseReady)))
     html = Replace(html, "__ROUTES__", json)
     bridgeToken = AMR_NewToken()
     html = Replace(html, "__BRIDGE_TOKEN__", bridgeToken)
