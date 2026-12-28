@@ -45,8 +45,8 @@ Private Function AMR_StartBridge(ByVal htmlPath As String, ByVal token As String
     Dim lastErr As String
 
     On Error GoTo Failed
-    psPath = ThisWorkbook.Path & "\\RouteBridgeServer.ps1"
-    logPath = ThisWorkbook.Path & "\\RouteBridgeLog.txt"
+    psPath = ThisWorkbook.Path & "\RouteBridgeServer.ps1"
+    logPath = ThisWorkbook.Path & "\RouteBridgeLog.txt"
 
     If Dir$(psPath) = vbNullString Then
         MsgBox "فایل RouteBridgeServer.ps1 کنار فایل اکسل پیدا نشد:" & vbCrLf & psPath, vbCritical, "ارتباط با نقشه"
