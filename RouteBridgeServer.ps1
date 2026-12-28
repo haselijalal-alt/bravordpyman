@@ -7,6 +7,11 @@ param(
 $ErrorActionPreference = 'Stop'
 $listener = $null
 $lastActivity = Get-Date
+$logPath = Join-Path (Split-Path -Parent $HtmlPath) 'RouteBridgeLog.txt'
+function Write-BridgeLog([string]$message) {
+    try { Add-Content -LiteralPath $logPath -Value ("{0}  {1}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $message) -Encoding UTF8 } catch {}
+}
+Write-BridgeLog ("شروع سرور؛ Port={0}; Workbook={1}" -f $Port, $WorkbookPath)
 
 function Send-HttpResponse($stream, [int]$status, [string]$contentType, [string]$body) {
     $bytes = [System.Text.Encoding]::UTF8.GetBytes($body)
@@ -58,6 +63,7 @@ function Get-WorkbookObject {
 try {
     $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $Port)
     $listener.Start()
+    Write-BridgeLog 'سرور محلی آماده شد.'
     while ($true) {
         if (-not $listener.Pending()) {
             if (((Get-Date) - $lastActivity).TotalMinutes -gt 45) { break }
@@ -134,6 +140,7 @@ try {
         }
         catch {
             $msg = [string]$_.Exception.Message
+            Write-BridgeLog ("خطای درخواست {0}: {1}" -f $request.Path, $msg)
             $safe = $msg.Replace('\','\\').Replace('"','\"').Replace("`r",' ').Replace("`n",' ')
             try { Send-HttpResponse $stream 500 'application/json; charset=utf-8' ('{"ok":false,"message":"' + $safe + '"}') } catch {}
         }
@@ -142,7 +149,11 @@ try {
             $client.Close()
         }
     }
+} catch {
+    Write-BridgeLog ("خطای راه‌اندازی/اجرای سرور: " + $_.Exception.Message)
+    throw
 }
 finally {
+    Write-BridgeLog 'سرور متوقف شد.'
     if ($listener) { $listener.Stop() }
 }
