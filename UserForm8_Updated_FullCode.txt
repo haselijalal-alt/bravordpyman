@@ -1,0 +1,344 @@
+Option Explicit
+
+Private Sub CommandButton1_Click(): ExtractMaterials: End Sub
+
+Private Sub RefreshRouteTextBoxes()
+    Dim ws As Worksheet
+    Dim i As Long
+    Dim v As Variant
+    Set ws = ThisWorkbook.Worksheets("FRM")
+    For i = 1 To 14
+        v = ws.Cells(i + 1, "C").Value
+        If IsError(v) Or Len(Trim$(CStr(v))) = 0 Then
+            Me.Controls("TextBox" & i).Value = vbNullString
+        Else
+            Me.Controls("TextBox" & i).Value = v
+        End If
+    Next i
+End Sub
+
+Private Sub CommandButton30_Click()
+    On Error GoTo ErrHandler
+    RefreshRouteTextBoxes
+    MsgBox "طول مسیرهای ثبت‌شده در اکسل، در تکست‌باکس‌های فرم ۸ بارگذاری شد.", _
+           vbInformation, "به‌روزرسانی طول مسیرها"
+    Exit Sub
+ErrHandler:
+    MsgBox "خطا در بارگذاری طول مسیرها:" & vbCrLf & _
+           Err.Number & " - " & Err.Description, vbCritical, "خطا"
+End Sub
+
+Private Sub CommandButton2_Click()
+    Dim wsOut As Worksheet, wsData As Worksheet
+    Dim i As Long, r As Long, totalRow As Long
+    Dim Km As Double, Ton As Double, Distance As Double, PartCost As Double, factor As Double
+    Dim KmText As String, TonText As String
+    Dim ArrCode(1 To 6) As String, ArrRate(1 To 6) As Double
+    Dim ArrQty(1 To 6) As Double, ArrCost(1 To 6) As Double, ArrDesc(1 To 6) As String
+    Dim AbniehSheet As String, LastUsedRow As Long, StartRow As Long
+    Dim headerRow As Long, dataStartRow As Long, lastCell As Range
+    Dim hLine1 As String, hLine2 As String, hLine3 As String, hLine4C As String, hLine4L As String
+    Dim HasData As Boolean
+
+    Application.ScreenUpdating = False
+    Application.EnableEvents = False
+    Application.Calculation = xlCalculationManual
+    Application.DisplayAlerts = False
+    On Error GoTo ErrHandler
+
+    Set wsData = ThisWorkbook.Worksheets("DATA")
+
+    factor = CDbl(Replace(Replace(Trim$(CStr(wsData.Range("B7").value)), ",", ""), " ", ""))
+
+    hLine1 = Trim$(CStr(wsData.Cells(2, 1).value)) & " " & Trim$(CStr(wsData.Cells(2, 2).value))
+    hLine2 = Trim$(CStr(wsData.Cells(6, 2).value))
+    hLine3 = UText(1576, 1585, 1711, 1607, 32, 1605, 1575, 1604, 1740)
+    hLine4C = Trim$(CStr(wsData.Cells(3, 1).value)) & "   " & Trim$(CStr(wsData.Cells(3, 2).value))
+    hLine4L = Trim$(CStr(wsData.Cells(4, 1).value)) & "   " & Trim$(CStr(wsData.Cells(4, 2).value))
+
+    AbniehSheet = UText(1575, 1576, 1606, 1740, 1607)
+    Set wsOut = ThisWorkbook.Worksheets(AbniehSheet)
+    wsOut.DisplayRightToLeft = True
+
+    Set lastCell = wsOut.Cells.Find(What:="*", After:=wsOut.Range("A1"), LookAt:=xlPart, _
+        LookIn:=xlFormulas, SearchOrder:=xlByRows, SearchDirection:=xlPrevious, MatchCase:=False)
+
+    If lastCell Is Nothing Then LastUsedRow = 0 Else LastUsedRow = lastCell.Row
+    StartRow = LastUsedRow + 2
+
+    ArrCode(1) = "280101": ArrRate(1) = 28400
+    ArrCode(2) = "280102": ArrRate(2) = 19600
+    ArrCode(3) = "280103": ArrRate(3) = 13500
+    ArrCode(4) = "280104": ArrRate(4) = 12200
+    ArrCode(5) = "280105": ArrRate(5) = 10200
+    ArrCode(6) = "280106": ArrRate(6) = 8130
+
+    ArrDesc(1) = UText(1581, 1605, 1604, 32, 1587, 1740, 1605, 1575, 1606, 32, _
+        1662, 1575, 1705, 1578, 1740, 32, 1605, 1589, 1575, 1604, 1581, 32, _
+        1587, 1606, 1711, 1740, 32, 1570, 1607, 1606, 32, 1576, 1604, 1608, 1705)
+
+    For i = 2 To 6: ArrDesc(i) = ArrDesc(1): Next i
+
+    For i = 1 To 14
+        KmText = Trim$(Me.Controls("TextBox" & i).value)
+        If KmText = vbNullString Then GoTo NextMaterial
+
+        KmText = NormalizeNumber(KmText)
+        If Not IsNumeric(KmText) Then GoTo NextMaterial
+
+        Km = CDbl(KmText)
+        If Km <= 30 Then GoTo NextMaterial
+
+        If Me.ListBox1.ListCount < i Then GoTo NextMaterial
+
+        TonText = Trim$(CStr(Me.ListBox1.List(i - 1, 4)))
+        TonText = NormalizeNumber(TonText)
+        If Not IsNumeric(TonText) Then GoTo NextMaterial
+
+        Ton = CDbl(TonText)
+        If Ton <= 0 Then GoTo NextMaterial
+
+        If Km <= 75 Then
+            r = 1
+        ElseIf Km <= 150 Then
+            r = 2
+        ElseIf Km <= 300 Then
+            r = 3
+        ElseIf Km <= 450 Then
+            r = 4
+        ElseIf Km <= 750 Then
+            r = 5
+        Else
+            r = 6
+        End If
+
+        Distance = Km - 30
+        ArrQty(r) = ArrQty(r) + Ton * Distance
+        PartCost = Ton * Distance * ArrRate(r)
+        ArrCost(r) = ArrCost(r) + PartCost
+
+NextMaterial:
+    Next i
+
+    For i = 1 To 6
+        If ArrQty(i) > 0 Then HasData = True: Exit For
+    Next i
+
+    If Not HasData Then
+        MsgBox UText(1607, 1740, 1670, 1603, 32, 1583, 1575, 1583, 1607, 1575, _
+            1585, 1583, 1607, 1575, 1740, 1588, 1583, 1608, 1583, 46), vbExclamation
+        GoTo SafeExit
+    End If
+
+    With wsOut.Range(wsOut.Cells(StartRow, 1), wsOut.Cells(StartRow, 6))
+        .Merge
+        .value = UText(1575, 1576, 1606, 1740, 1607, 32, 1601, 1589, 1604) & _
+                 " 28 - " & UText(1581, 1605, 1604, 32, 1608, 32, 1606, 1602, 1604)
+        .Font.Name = "Calibri": .Font.Bold = True: .Font.Size = 12
+        .HorizontalAlignment = xlCenter: .VerticalAlignment = xlCenter
+        .Borders.LineStyle = xlContinuous
+        .Interior.Color = RGB(180, 210, 250)
+        .RowHeight = 25
+    End With
+
+    headerRow = StartRow + 1
+
+    wsOut.Cells(headerRow, 1).value = UText(1585, 1583, 1740, 1601)
+    wsOut.Cells(headerRow, 2).value = UText(1588, 1585, 1581)
+    wsOut.Cells(headerRow, 3).value = UText(1608, 1575, 1581, 1583)
+    wsOut.Cells(headerRow, 4).value = UText(1576, 1607, 1575, 1740, 32, 1608, 1575, 1581, 1583)
+    wsOut.Cells(headerRow, 5).value = UText(1605, 1602, 1575, 1583, 1740, 1585)
+    wsOut.Cells(headerRow, 6).value = UText(1607, 1586, 1740, 1606, 1607, 32, 1580, 1586, 1569)
+
+    With wsOut.Range(wsOut.Cells(headerRow, 1), wsOut.Cells(headerRow, 6))
+        .Font.Name = "B Nazanin": .Font.Bold = True: .Font.Size = 11
+        .HorizontalAlignment = xlCenter: .VerticalAlignment = xlCenter
+        .Borders.LineStyle = xlContinuous: .Interior.Color = vbWhite
+        .RowHeight = 30
+    End With
+
+    dataStartRow = headerRow + 1
+    r = dataStartRow
+
+    For i = 1 To 6
+        If ArrQty(i) > 0 Then
+            wsOut.Cells(r, 1).value = ArrCode(i)
+            wsOut.Cells(r, 2).value = ArrDesc(i)
+            wsOut.Cells(r, 3).value = UText(1578, 1606, 32, 45, 32, 1705, 1740, 1604, 1608, 1605, 1578, 1585)
+            wsOut.Cells(r, 4).value = ArrRate(i)
+            wsOut.Cells(r, 5).value = ArrQty(i)
+            wsOut.Cells(r, 6).Formula = "=D" & r & "*E" & r
+
+            With wsOut.Range(wsOut.Cells(r, 1), wsOut.Cells(r, 6))
+                .Font.Name = "Calibri": .Font.Size = 11
+                .Borders.LineStyle = xlContinuous
+                .HorizontalAlignment = xlCenter: .VerticalAlignment = xlCenter
+            End With
+
+            wsOut.Cells(r, 2).HorizontalAlignment = xlRight
+            wsOut.Cells(r, 2).WrapText = True
+            wsOut.Cells(r, 4).NumberFormat = "#,##0"
+            wsOut.Cells(r, 5).NumberFormat = "#,##0.00"
+            wsOut.Cells(r, 6).NumberFormat = "#,##0"
+            r = r + 1
+        End If
+    Next i
+
+    totalRow = r
+    wsOut.Cells(totalRow, 1).ClearContents
+
+    With wsOut.Cells(totalRow, 2)
+        .Formula = "=SUM(F" & dataStartRow & ":F" & totalRow - 1 & ")*DATA!B7"
+        .NumberFormat = "#,##0": .Font.Name = "B Nazanin": .Font.Bold = True
+        .Borders.LineStyle = xlContinuous
+        .HorizontalAlignment = xlCenter: .VerticalAlignment = xlCenter
+    End With
+
+    With wsOut.Cells(totalRow, 3)
+        .Formula = "=""x ""&DATA!B7"
+        .Font.Name = "B Nazanin": .Font.Bold = True
+        .Borders.LineStyle = xlContinuous
+        .HorizontalAlignment = xlCenter: .VerticalAlignment = xlCenter
+    End With
+
+    With wsOut.Cells(totalRow, 4)
+        .value = UText(1580, 1605, 1593, 32, 1582, 1575, 1604, 1589)
+        .Font.Name = "B Nazanin": .Font.Bold = True
+        .Borders.LineStyle = xlContinuous
+        .HorizontalAlignment = xlCenter: .VerticalAlignment = xlCenter
+    End With
+
+    wsOut.Cells(totalRow, 5).ClearContents
+
+    With wsOut.Range(wsOut.Cells(totalRow, 5), wsOut.Cells(totalRow, 6))
+        .Merge
+        .Formula = "=SUM(F" & dataStartRow & ":F" & totalRow - 1 & ")"
+        .NumberFormat = "#,##0"
+        .Font.Name = "B Nazanin": .Font.Bold = True
+        .Borders.LineStyle = xlContinuous
+        .HorizontalAlignment = xlCenter: .VerticalAlignment = xlCenter
+    End With
+
+    With wsOut
+        .DisplayRightToLeft = True
+        .Columns("A").ColumnWidth = 13
+        .Columns("B").ColumnWidth = 50
+        .Columns("C").ColumnWidth = 18
+        .Columns("D").ColumnWidth = 15
+        .Columns("E").ColumnWidth = 18
+        .Columns("F").ColumnWidth = 20
+        .Rows(StartRow & ":" & totalRow).RowHeight = 35
+        .Range(.Cells(StartRow, 1), .Cells(totalRow, 6)).Font.Name = "B Nazanin"
+        .Range(.Cells(StartRow, 1), .Cells(totalRow, 6)).VerticalAlignment = xlCenter
+        .Range(.Cells(StartRow, 1), .Cells(totalRow, 6)).HorizontalAlignment = xlCenter
+        .Range(.Cells(dataStartRow, 2), .Cells(totalRow, 2)).HorizontalAlignment = xlRight
+        .Range(.Cells(dataStartRow, 2), .Cells(totalRow, 2)).WrapText = True
+    End With
+
+    With wsOut.PageSetup
+        .PaperSize = xlPaperA4
+        .Orientation = xlPortrait
+        .Zoom = False
+        .FitToPagesWide = 1
+        .FitToPagesTall = False
+        .TopMargin = 72
+        .HeaderMargin = 14.4
+        .CenterHeader = hLine1 & Chr(13) & hLine2 & Chr(13) & hLine3 & Chr(13) & hLine4C
+        .LeftHeader = Chr(13) & Chr(13) & Chr(13) & hLine4L
+        .PrintArea = "$A$" & StartRow & ":$F$" & totalRow
+    End With
+
+    wsOut.Activate
+    MsgBox "The transportation table has been written to the Abnieh sheet.", vbInformation
+
+SafeExit:
+    Application.DisplayAlerts = True
+    Application.Calculation = xlCalculationAutomatic
+    Application.EnableEvents = True
+    Application.ScreenUpdating = True
+    Exit Sub
+
+ErrHandler:
+    MsgBox UText(1582, 1591, 1575) & " " & Err.Number & vbCrLf & Err.Description, _
+           vbCritical, UText(1582, 1591, 1575)
+    Resume SafeExit
+End Sub
+
+Private Function UText(ParamArray Codes() As Variant) As String
+    Dim i As Long, s As String
+    For i = LBound(Codes) To UBound(Codes)
+        If IsNumeric(Codes(i)) Then
+            s = s & ChrW(CLng(Codes(i)))
+        Else
+            s = s & CStr(Codes(i))
+        End If
+    Next i
+    UText = s
+End Function
+
+Private Function NormalizeNumber(ByVal s As String) As String
+    s = Trim$(s)
+
+    s = Replace(s, ChrW(1776), "0")
+    s = Replace(s, ChrW(1777), "1")
+    s = Replace(s, ChrW(1778), "2")
+    s = Replace(s, ChrW(1779), "3")
+    s = Replace(s, ChrW(1780), "4")
+    s = Replace(s, ChrW(1781), "5")
+    s = Replace(s, ChrW(1782), "6")
+    s = Replace(s, ChrW(1783), "7")
+    s = Replace(s, ChrW(1784), "8")
+    s = Replace(s, ChrW(1785), "9")
+
+    s = Replace(s, ChrW(1632), "0")
+    s = Replace(s, ChrW(1633), "1")
+    s = Replace(s, ChrW(1634), "2")
+    s = Replace(s, ChrW(1635), "3")
+    s = Replace(s, ChrW(1636), "4")
+    s = Replace(s, ChrW(1637), "5")
+    s = Replace(s, ChrW(1638), "6")
+    s = Replace(s, ChrW(1639), "7")
+    s = Replace(s, ChrW(1640), "8")
+    s = Replace(s, ChrW(1641), "9")
+
+    s = Replace(s, ",", "")
+    s = Replace(s, " ", "")
+    s = Replace(s, ChrW(1643), ".")
+
+    NormalizeNumber = s
+End Function
+
+Private Sub UserForm_Activate()
+    Dim i As Long, ws As Worksheet
+    Set ws = ThisWorkbook.Worksheets("FRM")
+    For i = 1 To 14
+        Me.Controls("Label" & i).Caption = ws.Cells(i + 1, "A").Value
+    Next i
+    RefreshRouteTextBoxes
+    CommandButton30.Caption = "بارگذاری طول مسیرها"
+    CommandButton1.Caption = ChrW(1605) & ChrW(1581) & ChrW(1575) & ChrW(1587) & _
+                              ChrW(1576) & ChrW(1575) & ChrW(1578) & " " & ChrW(1605) & _
+                              ChrW(1602) & ChrW(1575) & ChrW(1583) & ChrW(1740) & _
+                              ChrW(1585) & " " & ChrW(1605) & ChrW(1589) & ChrW(1575) & _
+                              ChrW(1604) & ChrW(1581) & " " & ChrW(1605) & ChrW(1588) & _
+                              ChrW(1605) & ChrW(1608) & ChrW(1604) & " " & ChrW(1581) & _
+                              ChrW(1605) & ChrW(1604)
+    CommandButton2.Caption = ChrW(1575) & ChrW(1593) & ChrW(1605) & ChrW(1575) & _
+                              ChrW(1604) & " " & ChrW(1581) & ChrW(1605) & ChrW(1604) & _
+                              " " & ChrW(1608) & " " & ChrW(1606) & ChrW(1602) & _
+                              ChrW(1604) & " " & ChrW(1601) & ChrW(1589) & ChrW(1604) & " 28"
+End Sub
+
+Private Sub CommandButton43_Click()
+    On Error GoTo ErrHandler
+    Me.Hide
+    ShowAllMaterialRoutes
+    Me.Show vbModeless
+    Exit Sub
+ErrHandler:
+    On Error Resume Next
+    Me.Show vbModeless
+    On Error GoTo 0
+    MsgBox "خطا در نمایش نقشه جامع مسیرها:" & vbCrLf & _
+           Err.Number & " - " & Err.Description, vbExclamation, "نقشه جامع مسیرها"
+End Sub
