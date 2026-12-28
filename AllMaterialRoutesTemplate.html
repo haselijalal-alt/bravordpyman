@@ -203,7 +203,7 @@ function updateSelectedSummary(){
  status.textContent='بارگذاری مسیرها کامل شد. برای دیدن جزئیات روی مسیر یا نشانگر مقصد کلیک کنید.';
  fitSelectedRoutesBounds();
 })();
-updateOriginValue();renderTargetManager();
+updateOriginValue();renderTargetManager();switchTab('routes');
 function fitSelectedRoutesBounds(forPrint=false){
  const selected=routeItems.filter(item=>item.toggle.checked);
  const layers=[baseMarker,...selected.flatMap(item=>[item.line,item.marker])];
