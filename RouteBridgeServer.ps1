@@ -114,7 +114,7 @@ try {
                     $oldValue = $baseCell.Value2
                     Write-BridgeLog ("Checkpoint: DATA!B8 current value type={0}" -f $(if ($null -eq $oldValue) { 'null' } else { $oldValue.GetType().FullName }))
                     if ([string]$oldValue -ne $newPoint) {
-                        $baseCell.Value2 = $newPoint
+                        $baseCell.Formula = "'" + $newPoint
                         Write-BridgeLog 'Checkpoint: DATA!B8 updated'
                         $frmSheet = $book.Worksheets.Item('FRM')
                         $frmSheet.Range('C2:C15').ClearContents()
@@ -130,7 +130,7 @@ try {
                     if ([string]$ws.Cells.Item($row, 2).Value2 -ne $newPoint -or [string]$ws.Cells.Item($row, 4).Value2 -ne [string]$data.name) {
                         $ws.Cells.Item($row, 3).ClearContents()
                     }
-                    $ws.Cells.Item($row, 2).Value2 = $newPoint
+                    $ws.Cells.Item($row, 2).Formula = "'" + $newPoint
                     $ws.Cells.Item($row, 4).Value2 = [string]$data.name
                 }
                 '/api/route' {
