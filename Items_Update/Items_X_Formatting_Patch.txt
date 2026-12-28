@@ -1,48 +1,103 @@
-سامانه برآورد - اصلاح محدود شیت Items
-======================================
+سامانه برآورد - اصلاح شیت Items (نسخه 2)
+===========================================
 
-این نسخه فقط رفتار علامت X را اصلاح می‌کند. هیچ تغییری در ظاهر، اندازه،
-Caption، محل یا رویداد کلیک دکمه‌های شیت Items مجاز نیست.
+مبنای اصلاح:
+Items_VBA_Updated_Source.zip
+تاریخ: 2026-12-28
 
-رفتار قطعی:
-1) ستون A هنگام درج یا حذف X از نظر فونت و پس‌زمینه کاملاً دست‌نخورده بماند.
-2) فقط B:H همان ردیف هنگام وجود X، Bold و سرمه‌ای شود.
-3) پس از حذف X، فقط فونت B:H به حالت عادی بازگردد.
-4) هیچ رنگ پس‌زمینه‌ای (Interior) برای هیچ سلولی تغییر نکند.
-5) عملکرد تمام دکمه‌ها و سایر کدهای شیت بدون تغییر بماند.
+رفتار موردنظر:
+1) ستون A هنگام درج/حذف X از نظر رنگ فونت و پس‌زمینه کاملاً دست‌نخورده بماند.
+2) فقط فونت B:H همان ردیف هنگام وجود X، سرمه‌ای RGB(31,78,121) و Bold شود.
+3) با حذف X، فقط دو ویژگی فونت تغییر داده‌شده (Bold و Color) دقیقاً به مقدار قبلی هر سلول برگردد.
+4) هیچ دستور Interior یا تغییر رنگ پس‌زمینه اجرا نشود.
+5) ابعاد، محل، ظاهر و رویداد کلیک دکمه‌های 2 و 3 تغییر نکند. رویدادهای اصلی آن‌ها حفظ شوند:
+   CommandButton2_Click -> UserForm7.Show
+   CommandButton3_Click -> UserForm9.Show
 
-رنگ سرمه‌ای: RGB(31, 78, 121)
+تغییرات انجام‌شده در سورس:
+- Module3.bas:
+  * به‌جای برگرداندن Bold=False و ColorIndex=xlAutomatic، مقدار قبلی Bold و Color هر سلول B:H در شیت کمکی VeryHidden با نام _ItemsXBackup ذخیره می‌شود.
+  * با حذف X، همان مقادیر ذخیره‌شده بازگردانی می‌شود.
+  * ردیف‌هایی که CheckBox2 ایجاد می‌کند، در همان شیت کمکی ثبت می‌شوند؛ بنابراین تشخیص آن‌ها به Dictionary موقت حافظه وابسته نیست.
+  * هنگام خاموش‌کردن CheckBox2 فقط Xهای ثبت‌شده به‌عنوان تولیدشده توسط CheckBox2 پاک می‌شوند.
+- Sheet3.cls:
+  * پیش از پاک‌کردن X در مسیر پاک‌سازی داده‌های قابل مشاهده، بازگردانی فونت B:H فراخوانی می‌شود.
+  * انتساب Caption/آیکون به CommandButton2 و CommandButton3 از روال Initialize حذف شده تا ظاهر اصلی کنترل‌ها تغییر نکند. کدهای Click دست‌نخورده‌اند.
+  * Worksheet_Change فقط B:H را از نظر فونت قالب‌بندی/بازگردانی می‌کند.
+- UserForm10.frm:
+  * روال‌های کلیک و انتخاب موجود حفظ شده‌اند؛ درج X با فراخوانی Items_FormatXRow پشتیبانی می‌شود.
 
-کد کمکی در Module3.bas:
+کد کمکی جدید در Module3.bas:
+--------------------------------
+Private Function ItemsXBackupSheet() As Worksheet
+    Dim sh As Worksheet
+    On Error Resume Next
+    Set sh = ThisWorkbook.Worksheets("_ItemsXBackup")
+    On Error GoTo 0
+    If sh Is Nothing Then
+        Set sh = ThisWorkbook.Worksheets.Add(After:=ThisWorkbook.Worksheets(ThisWorkbook.Worksheets.Count))
+        sh.Name = "_ItemsXBackup"
+        sh.Range("A1:F1").Value = Array("Row", "ItemCode", "Column", "Bold", "Color", "Generated")
+        sh.Visible = xlSheetVeryHidden
+    End If
+    Set ItemsXBackupSheet = sh
+End Function
+
+Private Function ItemsXRecordRow(ByVal sh As Worksheet, ByVal itemRow As Long, _
+                                 ByVal itemCode As String, ByVal colNo As Long) As Long
+    Dim last As Long, n As Long
+    last = sh.Cells(sh.Rows.Count, "A").End(xlUp).Row
+    For n = 2 To last
+        If CLng(Val(sh.Cells(n, "A").Value2)) = itemRow _
+           And CStr(sh.Cells(n, "B").Value2) = itemCode _
+           And CLng(Val(sh.Cells(n, "C").Value2)) = colNo Then
+            ItemsXRecordRow = n
+            Exit Function
+        End If
+    Next n
+End Function
 
 Public Sub Items_FormatXRow(ByVal ws As Worksheet, ByVal rowNumber As Long)
-    With ws.Range("B" & rowNumber & ":H" & rowNumber).Font
-        .Bold = True
-        .Color = RGB(31, 78, 121)
-    End With
+    Dim sh As Worksheet, c As Long, rec As Long, itemCode As String, nextRow As Long
+    Set sh = ItemsXBackupSheet()
+    itemCode = CStr(ws.Cells(rowNumber, "E").Value2)
+    For c = 2 To 8
+        rec = ItemsXRecordRow(sh, rowNumber, itemCode, c)
+        If rec = 0 Then
+            nextRow = sh.Cells(sh.Rows.Count, "A").End(xlUp).Row + 1
+            If nextRow < 2 Then nextRow = 2
+            sh.Cells(nextRow, "A").Value = rowNumber
+            sh.Cells(nextRow, "B").Value = itemCode
+            sh.Cells(nextRow, "C").Value = c
+            sh.Cells(nextRow, "D").Value = ws.Cells(rowNumber, c).Font.Bold
+            sh.Cells(nextRow, "E").Value = ws.Cells(rowNumber, c).Font.Color
+        End If
+        With ws.Cells(rowNumber, c).Font
+            .Bold = True
+            .Color = RGB(31, 78, 121)
+        End With
+    Next c
 End Sub
 
 Public Sub Items_RestoreXRowFont(ByVal ws As Worksheet, ByVal rowNumber As Long)
-    With ws.Range("B" & rowNumber & ":H" & rowNumber).Font
-        .Bold = False
-        .ColorIndex = xlAutomatic
-    End With
+    Dim sh As Worksheet, itemCode As String, last As Long, n As Long, c As Long
+    Set sh = ItemsXBackupSheet()
+    itemCode = CStr(ws.Cells(rowNumber, "E").Value2)
+    last = sh.Cells(sh.Rows.Count, "A").End(xlUp).Row
+    For n = last To 2 Step -1
+        If CLng(Val(sh.Cells(n, "A").Value2)) = rowNumber _
+           And CStr(sh.Cells(n, "B").Value2) = itemCode Then
+            c = CLng(Val(sh.Cells(n, "C").Value2))
+            If c >= 2 And c <= 8 Then
+                ws.Cells(rowNumber, c).Font.Bold = CBool(sh.Cells(n, "D").Value)
+                ws.Cells(rowNumber, c).Font.Color = CLng(sh.Cells(n, "E").Value)
+            End If
+            sh.Rows(n).Delete
+        End If
+    Next n
 End Sub
 
-در تمام محل‌هایی که کد، X را در ستون A درج می‌کند، بلافاصله پس از درج X فقط این فراخوانی اضافه شود:
-    Items_FormatXRow ws, rowNumber
+همچنین توابع عمومی Items_MarkGeneratedX، Items_IsGeneratedX و Items_UnmarkGeneratedX در انتهای Module3.bas قرار گرفته‌اند تا ثبت پایدار Xهای تولیدشده توسط CheckBox2 انجام شود.
 
-در محل حذف X، پس از پاک کردن محتویات A فقط این فراخوانی اضافه شود:
-    Items_RestoreXRowFont ws, rowNumber
-
-در Worksheet_Change شیت Items، فقط تغییرات ستون A از ردیف 6 به بعد کنترل شود:
-- اگر مقدار سلول X بود، Items_FormatXRow اجرا شود.
-- در غیر این صورت، Items_RestoreXRowFont اجرا شود.
-- رویداد باید EnableEvents را در مسیر خروج، حتی هنگام خطا، به True برگرداند.
-
-مهم:
-- هیچ کدی برای CommandButton2 یا CommandButton3 اضافه/حذف/ویرایش نشود.
-- هیچ Caption یا آیکونی برای دکمه‌ها تنظیم نشود.
-- هیچ دستور .Interior، .Color در ستون A یا قالب‌بندی کل A:H اضافه نشود.
-- فقط فایل‌های Sheet3.cls، Module3.bas و UserForm10.frm در صورت وجود مسیرهای درج/حذف X اصلاح شوند.
-- بازگردانی فونت در این نسخه به Bold=False و Automatic است؛ بازیابی قالب‌بندی اختصاصی قبلی هر سلول انجام نمی‌شود.
+نکته تست:
+این اصلاح در محیط فعلی به‌صورت ایستا روی فایل‌های خروجی VBA بررسی شده است؛ کامپایل و اجرای واقعی Excel/VBA در این محیط امکان‌پذیر نیست. پیش از استفاده عملی، یک نسخه پشتیبان از فایل xlsm نگه دارید. اگر ردیف‌های شیت Items بعد از علامت‌گذاری X مرتب‌سازی یا جابه‌جا شوند، رکورد پشتیبان مبتنی بر شماره ردیف و کد ستون E باید همراه آن‌ها تطبیق داده شود.
