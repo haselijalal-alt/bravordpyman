@@ -90,7 +90,7 @@ Public Sub ShowAllMaterialRoutes()
     Dim baseLat As Double, baseLon As Double, pLat As Double, pLon As Double
     Dim r As Long, n As Long, raw As String, json As String, template As String
     Dim fso As Object, stm As Object, html As String, outPath As String, templatePath As String
-    Dim errMsg As String, bridgeToken As String, bridgePort As Long
+    Dim errMsg As String, bridgeToken As String, bridgePort As Long, baseReady As Boolean
 
     On Error GoTo Fail
     Set wsD = ThisWorkbook.Worksheets("DATA")
@@ -102,7 +102,6 @@ Public Sub ShowAllMaterialRoutes()
         baseLat = 35.6892
         baseLon = 51.3890
     End If
-    Dim baseReady As Boolean
     baseReady = AMR_ParsePoint(baseRaw, pLat, pLon)
 
     json = "[": n = 0
