@@ -41,49 +41,71 @@ End Function
 
 Private Function AMR_StartBridge(ByVal htmlPath As String, ByVal token As String) As Long
     Dim psPath As String, cmd As String, sh As Object, http As Object
-    Dim port As Long, attempt As Long, waitTry As Long
-    On Error GoTo Failed
+    Dim port As Long, waitTry As Long, logPath As String
+    Dim lastErr As String
 
-    psPath = ThisWorkbook.Path & "\RouteBridgeServer.ps1"
+    On Error GoTo Failed
+    psPath = ThisWorkbook.Path & "\\RouteBridgeServer.ps1"
+    logPath = ThisWorkbook.Path & "\\RouteBridgeLog.txt"
+
     If Dir$(psPath) = vbNullString Then
-        MsgBox "فایل RouteBridgeServer.ps1 کنار فایل اکسل پیدا نشد.", vbCritical, "ارتباط با نقشه"
+        MsgBox "فایل RouteBridgeServer.ps1 کنار فایل اکسل پیدا نشد:" & vbCrLf & psPath, vbCritical, "ارتباط با نقشه"
+        Exit Function
+    End If
+    If Dir$(htmlPath) = vbNullString Then
+        MsgBox "فایل HTML نقشه ساخته نشده است:" & vbCrLf & htmlPath, vbCritical, "ارتباط با نقشه"
         Exit Function
     End If
 
+    Randomize
+    port = 48000 + Int(Rnd() * 12000)
     Set sh = CreateObject("WScript.Shell")
-    For attempt = 1 To 5
-        port = 48000 + Int(Rnd() * 12000)
-        cmd = "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File " & _
-              AMR_Quote(psPath) & " -WorkbookPath " & AMR_Quote(ThisWorkbook.FullName) & _
-              " -HtmlPath " & AMR_Quote(htmlPath) & " -Token " & AMR_Quote(token) & _
-              " -Port " & CStr(port)
-        sh.Run cmd, 0, False
 
-        For waitTry = 1 To 10
-            DoEvents
-            On Error Resume Next
-            Set http = CreateObject("MSXML2.XMLHTTP")
-            http.Open "GET", "http://127.0.0.1:" & CStr(port) & "/health?token=" & token, False
-            http.Send
-            If Err.Number = 0 Then
-                If http.Status = 200 And Trim$(CStr(http.responseText)) = "OK" Then
-                    AMR_StartBridge = port
-                    Exit Function
-                End If
+    cmd = "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File " & _
+          AMR_Quote(psPath) & " -WorkbookPath " & AMR_Quote(ThisWorkbook.FullName) & _
+          " -HtmlPath " & AMR_Quote(htmlPath) & " -Token " & AMR_Quote(token) & _
+          " -Port " & CStr(port)
+
+    sh.Run cmd, 0, False
+
+    ' Short bounded health check: never leave Excel in a long retry loop.
+    For waitTry = 1 To 8
+        DoEvents
+        On Error Resume Next
+        Set http = CreateObject("MSXML2.ServerXMLHTTP.6.0")
+        http.setTimeouts 300, 300, 500, 500
+        http.Open "GET", "http://127.0.0.1:" & CStr(port) & "/health?token=" & token, False
+        http.Send
+        If Err.Number = 0 Then
+            If http.Status = 200 And Trim$(CStr(http.responseText)) = "OK" Then
+                AMR_StartBridge = port
+                On Error GoTo 0
+                Exit Function
+            Else
+                lastErr = "HTTP " & CStr(http.Status) & ": " & CStr(http.responseText)
             End If
-            Err.Clear
-            Set http = Nothing
-            On Error GoTo Failed
-            Application.Wait Now + TimeSerial(0, 0, 1)
-        Next waitTry
-    Next attempt
+        Else
+            lastErr = CStr(Err.Number) & " - " & Err.Description
+        End If
+        Err.Clear
+        Set http = Nothing
+        On Error GoTo Failed
+        Application.Wait Now + TimeSerial(0, 0, 1)
+    Next waitTry
 
-    MsgBox "ارتباط محلی با اکسل راه‌اندازی نشد." & vbCrLf & _
-           "فایل گزارش را بررسی کنید:" & vbCrLf & ThisWorkbook.Path & "\RouteBridgeLog.txt", vbCritical, "ارتباط با نقشه"
+    On Error Resume Next
+    Open logPath For Append As #1
+    Print #1, Format$(Now, "yyyy-mm-dd hh:nn:ss") & "  VBA: سرور در مهلت کوتاه آماده نشد؛ " & lastErr
+    Close #1
+    On Error GoTo 0
+
+    MsgBox "سرور نقشه در زمان کوتاه آماده نشد." & vbCrLf & _
+           "لطفاً فایل RouteBridgeLog.txt کنار اکسل را برای بررسی ارسال کنید." & vbCrLf & _
+           "آخرین خطا: " & lastErr, vbExclamation, "ارتباط با نقشه"
     Exit Function
 
 Failed:
-    MsgBox "خطا در راه‌اندازی ارتباط با نقشه:" & vbCrLf & Err.Number & " - " & Err.Description, vbCritical
+    MsgBox "خطا در راه‌اندازی ارتباط نقشه:" & vbCrLf & Err.Number & " - " & Err.Description, vbCritical, "ارتباط با نقشه"
 End Function
 
 Public Sub ShowAllMaterialRoutes()
@@ -147,7 +169,7 @@ Public Sub ShowAllMaterialRoutes()
 
     Dim mapUrl As String
     mapUrl = "http://127.0.0.1:" & CStr(bridgePort) & "/"
-    ThisWorkbook.FollowHyperlink Address:=mapUrl, NewWindow:=True
+    CreateObject("WScript.Shell").Run """" & mapUrl & """", 1, False
     Exit Sub
 
 Fail:
