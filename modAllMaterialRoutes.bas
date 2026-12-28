@@ -1,6 +1,12 @@
 Attribute VB_Name = "modAllMaterialRoutes"
 Option Explicit
 
+#If VBA7 Then
+    Private Declare PtrSafe Sub AMR_Sleep Lib "kernel32" Alias "Sleep" (ByVal dwMilliseconds As LongPtr)
+#Else
+    Private Declare Sub AMR_Sleep Lib "kernel32" Alias "Sleep" (ByVal dwMilliseconds As Long)
+#End If
+
 Private Function AMR_ParsePoint(ByVal raw As String, ByRef lat As Double, ByRef lon As Double) As Boolean
     Dim p As Variant, a As String, b As String
     raw = Trim$(raw)
@@ -70,12 +76,12 @@ Private Function AMR_StartBridge(ByVal htmlPath As String, ByVal token As String
 
     sh.Run cmd, 0, False
 
-    ' Short bounded health check: never leave Excel in a long retry loop.
-    For waitTry = 1 To 8
+    ' Fast bounded health check: poll every 100 ms, with a 4-second maximum.
+    For waitTry = 1 To 40
         DoEvents
         On Error Resume Next
         Set http = CreateObject("MSXML2.ServerXMLHTTP.6.0")
-        http.setTimeouts 300, 300, 500, 500
+        http.setTimeouts 100, 100, 150, 150
         http.Open "GET", "http://127.0.0.1:" & CStr(port) & "/health?token=" & token, False
         http.Send
         If Err.Number = 0 Then
@@ -92,7 +98,7 @@ Private Function AMR_StartBridge(ByVal htmlPath As String, ByVal token As String
         Err.Clear
         Set http = Nothing
         On Error GoTo Failed
-        Application.Wait Now + TimeSerial(0, 0, 1)
+        AMR_Sleep 100
     Next waitTry
 
     On Error Resume Next
