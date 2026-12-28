@@ -1,0 +1,163 @@
+سامانه برآورد - اصلاح رفتار X در شیت Items
+===============================================
+
+این Patch بر اساس فایل VBA_Source_Export.zip بررسی و تهیه شده است.
+فایل‌های درگیر:
+- Sheet3.cls (کد پشت شیت Items)
+- Module3.bas
+- UserForm10.frm
+
+رفتار موردنظر:
+1) ستون A هنگام درج/حذف X از نظر رنگ فونت و پس‌زمینه دست‌نخورده می‌ماند.
+2) با X، فقط B:H همان ردیف Bold و سرمه‌ای می‌شود.
+3) با حذف X، B:H به فونت عادی (Bold=False و رنگ Automatic) برمی‌گردد.
+4) دکمه 3 فقط Caption آیکون خانه + «بازگشت به خانه» می‌گیرد.
+5) دکمه 2 فقط Caption آیکون تنظیمات + «تنظیمات» می‌گیرد.
+6) رویدادهای کلیک دکمه‌ها تغییر نمی‌کنند:
+   CommandButton2_Click -> UserForm7.Show
+   CommandButton3_Click -> UserForm9.Show
+
+--------------------------------------------------
+A) Module3.bas
+--------------------------------------------------
+
+1. در ApplyCheckBox2EzafeKasr، بلوک قبلی زیر را:
+
+    ws.Cells(i + 5, "A").value = "X"
+
+    With ws.Cells(i + 5, "A").Font
+        .Color = RGB(255, 0, 0)
+        .Bold = True
+    End With
+
+با این جایگزین کنید:
+
+    ws.Cells(i + 5, "A").value = "X"
+    Items_FormatXRow ws, i + 5
+
+2. کل رویه RemoveCheckBox2EzafeKasr را با این نسخه جایگزین کنید:
+
+Public Sub RemoveCheckBox2EzafeKasr(ByVal ws As Worksheet)
+
+    Dim lastRow As Long
+    Dim r As Long
+    Dim isGenerated As Boolean
+
+    On Error GoTo ExitHandler
+
+    Application.ScreenUpdating = False
+    Application.EnableEvents = False
+
+    lastRow = ws.Cells(ws.Rows.Count, "E").End(xlUp).Row
+    If lastRow < 6 Then GoTo ExitHandler
+
+    For r = 6 To lastRow
+        isGenerated = False
+
+        If Not gCheckBox2Generated Is Nothing Then
+            If gCheckBox2Generated.Exists(CStr(r)) Then isGenerated = True
+        End If
+
+        ' سازگاری با Xهای قرمز نسخه قدیمی
+        If isGenerated Or _
+           (UCase$(Trim$(CStr(ws.Cells(r, "A").Value2))) = "X" And _
+            ws.Cells(r, "A").Font.Color = RGB(255, 0, 0)) Then
+
+            ws.Cells(r, "A").ClearContents
+            Items_RestoreXRowFont ws, r
+        End If
+    Next r
+
+    If Not gCheckBox2Generated Is Nothing Then
+        gCheckBox2Generated.RemoveAll
+    End If
+
+ExitHandler:
+    Application.EnableEvents = True
+    Application.ScreenUpdating = True
+
+End Sub
+
+3. این دو رویه عمومی را در انتهای Module3.bas اضافه کنید:
+
+Public Sub Items_FormatXRow(ByVal ws As Worksheet, ByVal rowNumber As Long)
+    With ws.Range("B" & rowNumber & ":H" & rowNumber).Font
+        .Bold = True
+        .Color = RGB(31, 78, 121)
+    End With
+End Sub
+
+Public Sub Items_RestoreXRowFont(ByVal ws As Worksheet, ByVal rowNumber As Long)
+    With ws.Range("B" & rowNumber & ":H" & rowNumber).Font
+        .Bold = False
+        .ColorIndex = xlAutomatic
+    End With
+End Sub
+
+--------------------------------------------------
+B) UserForm10.frm
+--------------------------------------------------
+
+در بخش ثبت X، خط تغییر رنگ فونت ستون A را حذف کنید.
+کد این بخش باید به شکل زیر باشد:
+
+            If mark Then
+                ws.Cells(r, 1).Value = "X"
+                Items_FormatXRow ws, r
+            Else
+                ws.Cells(r, 1).ClearContents
+                Items_RestoreXRowFont ws, r
+            End If
+
+--------------------------------------------------
+C) Sheet3.cls (کد پشت شیت Items)
+--------------------------------------------------
+
+1. در انتهای Worksheet_Activate موجود، Caption دکمه‌ها را تنظیم کنید.
+این خطوط را پس از Caption دکمه 1 و پیش از Caption دکمه 4 قرار دهید:
+
+    Me.CommandButton3.Caption = ChrW(&H2302) & " " & _
+        ChrW(1576) & ChrW(1575) & ChrW(1586) & ChrW(1711) & ChrW(1588) & ChrW(1578) & " " & _
+        ChrW(1576) & ChrW(1607) & " " & ChrW(1582) & ChrW(1575) & ChrW(1606) & ChrW(1607)
+
+    Me.CommandButton2.Caption = ChrW(&H2699) & " " & _
+        ChrW(1578) & ChrW(1606) & ChrW(1592) & ChrW(1740) & ChrW(1605) & ChrW(1575) & ChrW(1578)
+
+2. در روال علامت‌گذاری ردیف‌های منطبق، بلافاصله پس از:
+
+            wsItems.Cells(r, "A").Value = "X"
+
+این خط را اضافه کنید:
+
+            Items_FormatXRow wsItems, r
+
+3. این رویداد را فقط یک بار در ماژول Sheet3 اضافه کنید (در حال حاضر Worksheet_Change وجود نداشت):
+
+Private Sub Worksheet_Change(ByVal Target As Range)
+    Dim changedCells As Range
+    Dim c As Range
+
+    On Error GoTo SafeExit
+
+    Set changedCells = Intersect(Target, Me.Range("A6:A" & Me.Rows.Count))
+    If changedCells Is Nothing Then Exit Sub
+
+    Application.EnableEvents = False
+
+    For Each c In changedCells.Cells
+        If UCase$(Trim$(CStr(c.Value2))) = "X" Then
+            Items_FormatXRow Me, c.Row
+        Else
+            Items_RestoreXRowFont Me, c.Row
+        End If
+    Next c
+
+SafeExit:
+    Application.EnableEvents = True
+End Sub
+
+توجه:
+- دو رویداد CommandButton2_Click و CommandButton3_Click را تغییر ندهید.
+- هیچ دستور .Interior یا تغییر Font مربوط به ستون A اضافه نکنید.
+- این Patch رنگ پس‌زمینه هیچ سلولی را تغییر نمی‌دهد.
+- بازگردانی فونت B:H در این نسخه به حالت عادی Excel (Bold=False و Automatic) است؛ اگر در فایل، برای ردیف‌های مختلف فونت‌های اختصاصی و متفاوتی تعریف شده باشد، آن قالب‌بندی اختصاصی ذخیره/بازیابی نمی‌شود.
