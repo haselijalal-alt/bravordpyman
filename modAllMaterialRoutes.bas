@@ -78,7 +78,8 @@ Private Function AMR_StartBridge(ByVal htmlPath As String, ByVal token As String
         Next waitTry
     Next attempt
 
-    MsgBox "ارتباط محلی با اکسل راه‌اندازی نشد. اجرای PowerShell یا دسترسی شبکه محلی را بررسی کنید.", vbCritical, "ارتباط با نقشه"
+    MsgBox "ارتباط محلی با اکسل راه‌اندازی نشد." & vbCrLf & _
+           "فایل گزارش را بررسی کنید:" & vbCrLf & ThisWorkbook.Path & "\RouteBridgeLog.txt", vbCritical, "ارتباط با نقشه"
     Exit Function
 
 Failed:
@@ -144,12 +145,14 @@ Public Sub ShowAllMaterialRoutes()
     bridgePort = AMR_StartBridge(outPath, bridgeToken)
     If bridgePort = 0 Then Exit Sub
 
-    ThisWorkbook.FollowHyperlink "http://127.0.0.1:" & CStr(bridgePort) & "/"
+    Dim mapUrl As String
+    mapUrl = "http://127.0.0.1:" & CStr(bridgePort) & "/"
+    ThisWorkbook.FollowHyperlink Address:=mapUrl, NewWindow:=True
     Exit Sub
 
 Fail:
     errMsg = "Error creating the combined route map:" & vbCrLf & Err.Number & " - " & Err.Description
     On Error Resume Next
     If Not stm Is Nothing Then If stm.State = 1 Then stm.Close
-    MsgBox errMsg, vbCritical, "All material routes"
+    MsgBox errMsg & vbCrLf & vbCrLf & "گزارش ارتباط: " & ThisWorkbook.Path & "\RouteBridgeLog.txt", vbCritical, "نقشه جامع مسیرها"
 End Sub
