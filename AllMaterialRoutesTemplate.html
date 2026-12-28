@@ -151,7 +151,7 @@ async function loadRoute(r,i){
   const rt=data.routes[0],km=rt.distance/1000,min=rt.duration/60;
   const line=L.geoJSON(rt.geometry,{style:{color,weight:5,opacity:.88}}).addTo(map);
   const marker=L.marker([lat,lon],{icon:L.divIcon({className:'target-point-label',html:'<span class="target-dot" style="background:'+color+'"></span>',iconSize:[14,14],iconAnchor:[7,7]}),keyboard:false,zIndexOffset:1000}).addTo(map);
-  const targetLabel=r.targetName?marker.bindTooltip('<span style="color:'+color+';font-weight:800">'+esc(r.targetName)+'</span>',{permanent:true,direction:'top',offset:[0,-8],className:'target-name-label'}).openTooltip():null;
+  const targetLabel=r.targetName?L.tooltip({permanent:true,direction:'top',offset:[0,-8],className:'target-name-label'}).setLatLng([lat,lon]).setContent('<span style="color:'+color+';font-weight:800">'+esc(r.targetName)+'</span>').addTo(map):null;
   const popup='<b>'+esc(r.name)+'</b><br>مسافت: '+km.toFixed(1)+' کیلومتر<br>زمان تقریبی: '+Math.round(min)+' دقیقه';
   line.bindPopup(popup);marker.bindPopup(popup);
   ui.meta.textContent=new Intl.NumberFormat('fa-IR',{maximumFractionDigits:1}).format(km)+' کیلومتر';
