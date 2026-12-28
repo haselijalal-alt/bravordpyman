@@ -1,119 +1,41 @@
-سامانه برآورد - اصلاح رفتار X در شیت Items (نسخه 8)
-====================================================
+سامانه برآورد - اصلاح بازیابی Bold پس از حذف X (نسخه 9)
+==========================================================
 
-رفتار نهایی:
-- با وارد کردن X در ستون A از ردیف 6 به بعد، فقط ویژگی Bold سلول‌های همان ردیف از A تا H فعال شود.
-- با حذف X، Bold هر سلول A:H دقیقاً به وضعیت قبلی خودش برگردد؛ سلولی که از قبل Bold بوده، بعد از حذف X همچنان Bold بماند.
-- هیچ تغییری در رنگ فونت، رنگ زمینه، کادر، اندازه، تراز یا سایر ویژگی‌های ظاهری ایجاد نشود.
-- درج و حذف چند X با Paste پشتیبانی شود.
-- مسیر CheckBox2 برای Xهای تولیدشده نیز همین رفتار را داشته باشد.
-- دکمه‌ها، Captionها و سایر عملکردهای برنامه دست‌نخورده بمانند.
+علت اصلاح:
+در نسخه قبل، رکورد پشتیبان برای بازیابی Bold با سه شرط ردیف، مقدار ستون E و شماره ستون پیدا می‌شد. اگر مقدار ستون E تغییر کرده یا به شکل متفاوتی خوانده می‌شد، رکورد پیدا نمی‌شد و Bold باقی می‌ماند.
+در این نسخه جست‌وجوی رکورد فقط بر اساس شماره ردیف و شماره ستون انجام می‌شود. همچنین بازیابی فقط Bold را تغییر می‌دهد و رنگ فونت را بازنویسی نمی‌کند.
 
-فایل‌های مبنا:
-- Sheet3.cls و Module3.bas ارسالی کاربر بررسی شدند.
-- در Sheet3.cls رویداد قبلی از snapshot استفاده می‌کرد و ویژگی‌های ظاهری زیادی از جمله Interior و رنگ فونت را بازنویسی می‌کرد.
-- در Module3.bas تابع Items_FormatXRow علاوه بر Bold رنگ فونت را هم سرمه‌ای می‌کرد.
-- اصلاح محدود به Worksheet_Change در Sheet3 و دو تابع Items_FormatXRow و Items_RestoreXRowFont در Module3 است.
-- مسیر درج و حذف X در CheckBox2 حفظ شده است؛ فراخوانی‌های موجود این دو تابع همچنان کار می‌کنند.
+رفتار:
+- تایپ X در A6:A: فقط Bold سلول‌های A:H همان ردیف فعال می‌شود.
+- حذف X: Bold هر سلول A:H به مقدار ذخیره‌شده قبل از X برمی‌گردد.
+- رنگ فونت، زمینه، کادر و سایر ویژگی‌ها تغییر نمی‌کنند.
+- کد رویداد Worksheet_Change از نسخه قبل حفظ شده است.
+- مسیر CheckBox2 و سایر منطق‌ها تغییر داده نشده‌اند.
 
-1) در Sheet3.cls (کد شیت Items):
-- بلوک قدیمی Private Sub Worksheet_SelectionChange تا End Sub آن را حذف کنید.
-- بلوک قدیمی Private Sub Worksheet_Change تا End Sub آن را حذف کنید.
-- اعلان‌های متغیرهای mItemsXSnapshot... در ابتدای فایل را نیز حذف کنید.
-- در همان محل، فقط این رویداد را قرار دهید:
+فایل آماده جایگزینی:
+Items_X_Formatting_V9_Source.zip
+این بسته شامل Sheet3.cls و Module3.bas است. فایل‌ها باید به‌صورت کد جایگزین شوند، نه اینکه Sheet3 به‌عنوان شیت جدید Import شود.
 
-Private Sub Worksheet_Change(ByVal Target As Range)
-    Dim oldEvents As Boolean
-    Dim changedCells As Range
-    Dim cell As Range
-    Dim newValue As String
-
-    Set changedCells = Intersect(Target, Me.Range("A6:A" & Me.Rows.Count))
-    If changedCells Is Nothing Then Exit Sub
-
-    oldEvents = Application.EnableEvents
-    On Error GoTo SafeExit
-    Application.EnableEvents = False
-
-    For Each cell In changedCells.Cells
-        newValue = UCase$(Trim$(CStr(cell.Value2)))
-
-        If newValue = "X" Then
-            Items_FormatXRow Me, cell.Row
-        Else
-            Items_RestoreXRowFont Me, cell.Row
-        End If
-    Next cell
-
-SafeExit:
-    Application.EnableEvents = oldEvents
-End Sub
-
-2) در Module3.bas:
-فقط دو تابع قبلی Items_FormatXRow و Items_RestoreXRowFont را با این دو تابع جایگزین کنید. سایر کدهای Module3 را تغییر ندهید.
-
-Public Sub Items_FormatXRow(ByVal ws As Worksheet, ByVal rowNumber As Long)
-    Dim sh As Worksheet, c As Long, rec As Long, itemCode As String, nextRow As Long
-
-    Set sh = ItemsXBackupSheet()
-    itemCode = CStr(ws.Cells(rowNumber, "E").Value2)
-
-    For c = 1 To 8
-        rec = ItemsXRecordRow(sh, rowNumber, itemCode, c)
-
-        If rec = 0 Then
-            nextRow = sh.Cells(sh.Rows.Count, "A").End(xlUp).Row + 1
-            If nextRow < 2 Then nextRow = 2
-
-            sh.Cells(nextRow, "A").Value = rowNumber
-            sh.Cells(nextRow, "B").Value = itemCode
-            sh.Cells(nextRow, "C").Value = c
-            sh.Cells(nextRow, "D").Value = ws.Cells(rowNumber, c).Font.Bold
-            sh.Cells(nextRow, "E").Value = ws.Cells(rowNumber, c).Font.Color
-        End If
-
-        ' تنها ویژگی تغییر یافته Bold است.
-        ws.Cells(rowNumber, c).Font.Bold = True
-    Next c
-End Sub
-
-Public Sub Items_RestoreXRowFont(ByVal ws As Worksheet, ByVal rowNumber As Long)
-    Dim sh As Worksheet, itemCode As String, c As Long, rec As Long
-
-    Set sh = ItemsXBackupSheet()
-    itemCode = CStr(ws.Cells(rowNumber, "E").Value2)
-
-    For c = 1 To 8
-        rec = ItemsXRecordRow(sh, rowNumber, itemCode, c)
-
-        If rec > 0 Then
-            ws.Cells(rowNumber, c).Font.Bold = CBool(sh.Cells(rec, "D").Value)
-            sh.Rows(rec).Delete
-        End If
-    Next c
-End Sub
-
-نکات فنی:
-- حلقه 1 تا 8 یعنی فقط سلول‌های A تا H همان ردیف Bold می‌شوند.
-- در تابع درج هیچ دستور .Color، .ColorIndex یا .Interior وجود ندارد.
-- در تابع حذف نیز فقط Bold بازگردانده می‌شود؛ رنگ فونت و پس‌زمینه لمس نمی‌شوند.
-- مقدار Bold قبلی تک‌تک سلول‌ها قبل از تغییر ذخیره می‌شود تا قالب‌بندی قبلی دقیقاً حفظ شود.
-- ستون E به‌عنوان شناسه ردیف، مطابق سازوکار فعلی Module3 استفاده می‌شود.
-- CheckBox2 همچنان تابع Items_FormatXRow را پس از درج X و Items_RestoreXRowFont را پس از حذف X فراخوانی می‌کند.
+تغییر در Module3:
+تابع ItemsXRecordRow اکنون رکورد را با شماره ردیف و شماره ستون پیدا می‌کند و مقدار ItemCode را فقط برای سازگاری امضای تابع دریافت می‌کند.
+تابع Items_FormatXRow مقدار Bold قبلی هر سلول A:H را فقط یک بار ذخیره می‌کند و سپس فقط Font.Bold=True می‌گذارد.
+تابع Items_RestoreXRowFont مقدار Bold ذخیره‌شده را بازمی‌گرداند و رکوردهای پشتیبان تکراری همان ردیف/ستون را پاک می‌کند. این تابع هیچ Font.Color یا Interior را تغییر نمی‌دهد.
 
 نصب:
-1) ابتدا از فایل XLSM یک نسخه پشتیبان تهیه کنید.
-2) در Excel کلید Alt+F11 را بزنید.
-3) در Sheet3 (Items)، فقط بلوک‌های SelectionChange و Change و اعلان‌های mItemsXSnapshot را طبق بند 1 جایگزین/حذف کنید.
-4) در Module3 فقط دو تابع نام‌برده را طبق بند 2 جایگزین کنید.
-5) از منوی Debug گزینه Compile VBAProject را اجرا کنید.
-6) فایل را ذخیره کنید.
+1) ابتدا از فایل XLSM نسخه پشتیبان تهیه کنید.
+2) Alt+F11 را بزنید.
+3) در Sheet3 (Items)، رویداد Worksheet_Change را با نسخه داخل ZIP جایگزین کنید.
+4) در Module3، سه بخش ItemsXRecordRow، Items_FormatXRow و Items_RestoreXRowFont را با نسخه داخل ZIP جایگزین کنید. سایر توابع Module3 را دست نزنید.
+5) Debug > Compile VBAProject را اجرا و فایل را ذخیره کنید.
+
+نکته درباره رکوردهای قدیمی:
+این نسخه رکوردهای پشتیبان قبلی را با کلید ردیف/ستون نیز پیدا می‌کند. اگر برای همان سلول چند رکورد قدیمی باقی مانده باشد، اولین رکورد پیدا شده مبنای بازگردانی است و همه رکوردهای تکراری همان سلول پاک می‌شوند.
 
 آزمایش:
-- X را در A یک ردیف آزمایشی وارد کنید: فقط فونت A:H همان ردیف باید Bold شود.
-- X را پاک کنید: Bold هر سلول باید به وضعیت پیشین خودش برگردد.
-- رنگ فونت، پس‌زمینه و سایر ویژگی‌های ظاهری نباید تغییر کنند.
-- آزمایش را برای چند ردیف و Paste چند X نیز تکرار کنید.
+- یک ردیف را انتخاب کنید و X را در ستون A وارد کنید: فقط A:H همان ردیف Bold شود.
+- X را پاک کنید: Bold همان ردیف به حالت قبل برگردد.
+- رنگ فونت و پس‌زمینه نباید تغییر کند.
+- آزمایش را روی یک ردیف که از قبل بعضی سلول‌هایش Bold بوده‌اند نیز انجام دهید.
 
 محدودیت راستی‌آزمایی:
-سورس‌ها اصلاح و به‌صورت ایستا بررسی شده‌اند؛ اجرای واقعی Excel و Compile در این محیط ممکن نیست. نتیجه باید در نسخه پشتیبان فایل شما آزمایش شود.
+فایل‌ها از نظر کد ایستا اصلاح شده‌اند؛ اجرای واقعی Excel و Compile در این محیط انجام نشده است. ابتدا روی یک کپی پشتیبان آزمایش کنید.
